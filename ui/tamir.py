@@ -1,0 +1,140 @@
+from PyQt6.QtWidgets import (
+    QWidget, QVBoxLayout, QHBoxLayout, QFormLayout, QLineEdit, QComboBox,
+    QPushButton, QDoubleSpinBox, QTableWidget, QTableWidgetItem, QHeaderView, QLabel, QSpinBox
+)
+from core.sahte_veri import (TAMIR_DURUMLARI, model_listele, musteri_listele,
+                            tamir_listele, tamir_kaydi_ekle, tamir_durum_guncelle,
+                            urun_listele, tamir_parca_ekle)
+from ui.yardimcilar import hata_goster, bilgi_goster, form_penceresi
+
+
+class TamirEkrani(QWidget):
+    DURUMLAR = TAMIR_DURUMLARI
+
+    def __init__(self):
+        super().__init__()
+
+        # --- Yeni kabul formu ---
+        self.musteri_kutusu = QComboBox()
+        self.cihaz_kutusu = QComboBox()
+        self.imei_kutusu = QLineEdit()
+        self.ariza_kutusu = QLineEdit()
+        self.ariza_kutusu.setMaxLength(500)
+        self.imei_kutusu.setMaxLength(15)
+        self.renk_kutusu = QLineEdit()
+        self.ucret_kutusu = QDoubleSpinBox(maximum=1_000_000)
+        self.listeleri_yenile()
+
+        form = QFormLayout()
+        form.addRow("Musteri:", self.musteri_kutusu)
+        form.addRow("Cihaz:", self.cihaz_kutusu)
+        form.addRow("IMEI:", self.imei_kutusu)
+        form.addRow("Ariza:", self.ariza_kutusu)
+        form.addRow("Renk:", self.renk_kutusu)
+        form.addRow("Iscilik:", self.ucret_kutusu)
+
+        kabul_et_butonu = QPushButton("Kabul Et")
+        kabul_et_butonu.clicked.connect(self.kabul_et_tiklandi)
+
+        # --- Tamir listesi tablosu ---
+        self.tablo = QTableWidget()
+        self.tablo.setColumnCount(5)
+        self.tablo.setHorizontalHeaderLabels(["Musteri", "Cihaz", "IMEI", "Ariza", "Durum"])
+        self.tablo.horizontalHeader().setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
+
+        self.durum_kutusu = QComboBox()
+        self.durum_kutusu.addItems(self.DURUMLAR)
+        durum_guncelle_butonu = QPushButton("Secili Kaydin Durumunu Guncelle")
+        durum_guncelle_butonu.clicked.connect(self.durum_guncelle_tiklandi)
+
+        alt_satir = QHBoxLayout()
+        alt_satir.addWidget(QLabel("Yeni Durum:"))
+        alt_satir.addWidget(self.durum_kutusu)
+        alt_satir.addWidget(durum_guncelle_butonu)
+        parca_butonu = QPushButton("Parca Ekle")
+        parca_butonu.clicked.connect(self.parca_ekle_tiklandi)
+        alt_satir.addWidget(parca_butonu)
+        alt_satir.addStretch()
+
+        ana_duzen = QVBoxLayout()
+        ana_duzen.addWidget(QLabel("Yeni Tamir Kabulu"))
+        ana_duzen.addLayout(form)
+        ana_duzen.addWidget(kabul_et_butonu)
+        ana_duzen.addWidget(QLabel("Tamir Listesi"))
+        ana_duzen.addWidget(self.tablo)
+        ana_duzen.addLayout(alt_satir)
+        self.setLayout(ana_duzen)
+
+        self.tabloyu_doldur()
+
+    def tabloyu_doldur(self):
+        kayitlar = tamir_listele()
+        self.tablo.setRowCount(len(kayitlar))
+        for satir_no, k in enumerate(kayitlar):
+            self.tablo.setItem(satir_no, 0, QTableWidgetItem(k["musteri"]))
+            self.tablo.setItem(satir_no, 1, QTableWidgetItem(k["cihaz"]))
+            self.tablo.setItem(satir_no, 2, QTableWidgetItem(k["imei"] or ""))
+            self.tablo.setItem(satir_no, 3, QTableWidgetItem(k["ariza"]))
+            self.tablo.setItem(satir_no, 4, QTableWidgetItem(k["durum"]))
+
+    def listeleri_yenile(self):
+        self.musteri_kutusu.clear()
+        for m in musteri_listele():
+            self.musteri_kutusu.addItem(m["ad_soyad"], m["musteri_id"])
+        self.cihaz_kutusu.clear()
+        for m in model_listele():
+            self.cihaz_kutusu.addItem(m["ad"], m["model_id"])
+
+    def kabul_et_tiklandi(self):
+        ariza = self.ariza_kutusu.text().strip()
+        if self.musteri_kutusu.currentData() is None or not ariza:
+            hata_goster(self, "Musteri ve Ariza alanlari bos birakilamaz.")
+            return
+        tamir_kaydi_ekle(self.musteri_kutusu.currentData(), self.cihaz_kutusu.currentData(),
+                         self.imei_kutusu.text().strip() or None,
+                         self.renk_kutusu.text().strip() or None,
+                         ariza, self.ucret_kutusu.value())
+        bilgi_goster(self, "Tamir kaydi olusturuldu.")
+        self.imei_kutusu.clear()
+        self.renk_kutusu.clear()
+        self.ariza_kutusu.clear()
+        self.ucret_kutusu.setValue(0)
+        self.tabloyu_doldur()
+
+    def durum_guncelle_tiklandi(self):
+        secili = self.tablo.selectionModel().selectedRows()
+        if not secili:
+            hata_goster(self, "Lutfen bir tamir kaydi secin.")
+            return
+        kayit = tamir_listele()[secili[0].row()]
+        tamir_durum_guncelle(kayit["tamir_id"], self.durum_kutusu.currentText())
+        self.tabloyu_doldur()
+
+    def parca_ekle_tiklandi(self):
+        satir = self.tablo.currentRow()
+        if satir < 0:
+            hata_goster(self, "Lutfen bir tamir kaydi secin.")
+            return
+        kayit = tamir_listele()[satir]
+        if kayit["durum"] in ("Teslim Edildi", "İptal"):
+            hata_goster(self, "Kapanmis kayda parca eklenemez.")
+            return
+        parcalar = urun_listele(kategori="Parça")
+        parca = QComboBox()
+        for u in parcalar:
+            parca.addItem(f"{u['ad']} (stok: {u['stok']})", u["urun_id"])
+        miktar = QSpinBox(minimum=1, maximum=1000)
+        fiyat = QDoubleSpinBox(maximum=1_000_000, suffix=" TL")
+        def fiyat_getir(i):
+            if i >= 0:
+                fiyat.setValue(parcalar[i]["satis_fiyati"])
+        parca.currentIndexChanged.connect(fiyat_getir)
+        fiyat_getir(parca.currentIndex())
+        if not form_penceresi(self, "Parca Ekle",
+                              [("Parca", parca), ("Miktar", miktar), ("Birim Fiyat", fiyat)]):
+            return
+        if parca.currentData() is None or not tamir_parca_ekle(
+                kayit["tamir_id"], parca.currentData(), miktar.value(), fiyat.value()):
+            hata_goster(self, "Parca eklenemedi (stok yetersiz olabilir).")
+        else:
+            bilgi_goster(self, "Parca eklendi.")
