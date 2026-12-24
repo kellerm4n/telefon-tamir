@@ -1,0 +1,15 @@
+Ürünler kısmında ekle arayüzünde SKU ne?, düzeltilebilir
+
+Modelde (telefon değil seçeneği seçildiğinde bir textbox
+        oluşsun ve onun içine ne olduğu girilebilsin)
+
+En son gelir gider kısmına veya faturalar kısmına herhangi bir işlem sonucu
+gelirin net geliri hesaplanabilsin vergi kesintisi cart curt gibi işlemler
+
+Ayrıca arıza kayıdı yapılırken arızadan dolayı değişecek parçaları seçerek masraf ortaya çıksın ve parçalar
+için bir veri tabanı daha olsun 
+
+Ekstra da uygulamada kullanılacak bütün fonksiyonlar hazırlansın
+
+UI iyileştirmesi yapılabilir daha açık renkli muhasebe programı tarzı olabilir tekrardan internet üzerinden
+örnek uygulamalara bakılarak yeniden şekillendirilebilir
