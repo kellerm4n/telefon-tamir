@@ -20,7 +20,7 @@ class AnaPencere(QMainWindow):
         self.sekmeler.addTab(UrunlerEkrani(db), "Urunler")
         self.sekmeler.addTab(SatisEkrani(), "Satis")
         self.sekmeler.addTab(AlimEkrani(), "Alim")
-        self.stok_ekrani = StokEkrani()
+        self.stok_ekrani = StokEkrani(db)
         self.sekmeler.addTab(self.stok_ekrani, "Stok")
         self.sekmeler.addTab(TamirEkrani(), "Tamir")
         self.sekmeler.addTab(MusterilerEkrani(db), "Musteriler")

@@ -1,12 +1,12 @@
 from PyQt6.QtWidgets import QWidget, QVBoxLayout, QTableWidget, QTableWidgetItem, QHeaderView
 from PyQt6.QtCore import Qt
-from core.sahte_veri import urun_listele
+from core.urun import UrunServisi
 
 
 class StokEkrani(QWidget):
-    def __init__(self):
+    def __init__(self,db):
         super().__init__()
-
+        
         self.tablo = QTableWidget()
         self.tablo.setColumnCount(3)
         self.tablo.setHorizontalHeaderLabels(["Urun Adi", "Kategori", "Stok"])
@@ -15,11 +15,11 @@ class StokEkrani(QWidget):
         duzen = QVBoxLayout()
         duzen.addWidget(self.tablo)
         self.setLayout(duzen)
-
+        self.servis=UrunServisi(db)
         self.tabloyu_doldur()
 
     def tabloyu_doldur(self):
-        urunler = urun_listele()
+        urunler = self.servis.listele()
         self.tablo.setRowCount(len(urunler))
 
         for satir_no, urun in enumerate(urunler):
