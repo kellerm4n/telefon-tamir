@@ -10,7 +10,7 @@ from ui.borclar import BorclarEkrani
 
 
 class AnaPencere(QMainWindow):
-    def __init__(self):
+    def __init__(self,db):
         super().__init__()
         self.setWindowTitle("Telefon Dukkani Yonetim Sistemi")
         self.resize(1000, 650)
@@ -24,7 +24,7 @@ class AnaPencere(QMainWindow):
         self.stok_ekrani = StokEkrani()
         self.sekmeler.addTab(self.stok_ekrani, "Stok")
         self.sekmeler.addTab(TamirEkrani(), "Tamir")
-        self.sekmeler.addTab(MusterilerEkrani(), "Musteriler")
+        self.sekmeler.addTab(MusterilerEkrani(db), "Musteriler")
         self.sekmeler.addTab(FinansEkrani(), "Finans")
         self.sekmeler.addTab(BorclarEkrani(), "Borclar")
         self.sekmeler.currentChanged.connect(self.sekme_degisti)

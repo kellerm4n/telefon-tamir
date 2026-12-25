@@ -6,6 +6,7 @@ from PyQt6.QtWidgets import (
 from PyQt6.QtCore import Qt
 from core.sahte_veri import musteri_listele, musteri_ekle, musteri_guncelle
 from ui.yardimcilar import para_formatla, hata_goster
+from core.musteri import MusteriServisi
 
 
 class MusteriFormuDialog(QDialog):
@@ -48,7 +49,7 @@ class MusteriFormuDialog(QDialog):
 
 
 class MusterilerEkrani(QWidget):
-    def __init__(self):
+    def __init__(self,db):
         super().__init__()
 
         ekle_butonu = QPushButton("Ekle")
@@ -73,16 +74,16 @@ class MusterilerEkrani(QWidget):
         ana_duzen.addLayout(ust_satir)
         ana_duzen.addWidget(self.tablo)
         self.setLayout(ana_duzen)
-
+        self.servis = MusteriServisi(db)
         self.tabloyu_doldur()
 
     def tabloyu_doldur(self):
-        musteriler = musteri_listele()
+        musteriler = self.servis.listele()
         self.tablo.setSortingEnabled(False)
         self.tablo.setRowCount(len(musteriler))
         for satir_no, m in enumerate(musteriler):
             self.tablo.setItem(satir_no, 0, self.ad_hucresi(m))
-            self.tablo.setItem(satir_no, 1, QTableWidgetItem(m["telefon"]))
+            self.tablo.setItem(satir_no, 1, QTableWidgetItem(m["telefon"] or ""))
             self.tablo.setItem(satir_no, 2, QTableWidgetItem(para_formatla(m["fiyat"])))
             self.tablo.setItem(satir_no, 3, QTableWidgetItem(para_formatla(m["kalan_borc"])))
         self.tablo.setSortingEnabled(True)
@@ -90,9 +91,12 @@ class MusterilerEkrani(QWidget):
     def musteri_ekle_tiklandi(self):
         dialog = MusteriFormuDialog(self)
         if dialog.exec():
-            ad, telefon, eposta, fiyat = dialog.veriyi_al()
-            musteri_ekle(ad, telefon or None, eposta, fiyat)
-            self.tabloyu_doldur()
+            try:
+                ad,telefon,eposta,fiyat=dialog.veriyi_al()
+                self.servis.ekle(ad,telefon or None,eposta,fiyat)
+                self.tabloyu_doldur()
+            except Exception as e:
+                return hata_goster(self,f"müşteri eklenemedi{e}")
 
     def ad_hucresi(self, m):
         # ID hucrede saklanir, tablo siralansa da dogru musteri duzenlenir
@@ -106,7 +110,7 @@ class MusterilerEkrani(QWidget):
             hata_goster(self, "Once bir musteri secin.")
             return
         musteri_id = self.tablo.item(satir, 0).data(Qt.ItemDataRole.UserRole)
-        m = next(k for k in musteri_listele() if k["musteri_id"] == musteri_id)
+        m = next(k for k in self.servis.listele() if k["musteri_id"] == musteri_id)
         dialog = MusteriFormuDialog(self)
         dialog.setWindowTitle("Musteriyi Duzenle")
         dialog.ad_kutusu.setText(m["ad_soyad"])
@@ -115,5 +119,5 @@ class MusterilerEkrani(QWidget):
         dialog.fiyat_kutusu.setValue(float(m["fiyat"]))
         if dialog.exec():
             ad, telefon, eposta, fiyat = dialog.veriyi_al()
-            musteri_guncelle(musteri_id, ad, telefon or None, eposta, fiyat)
+            self.servis.guncelle(musteri_id, ad, telefon or None, eposta, fiyat)
             self.tabloyu_doldur()
