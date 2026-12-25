@@ -14,11 +14,10 @@ class AnaPencere(QMainWindow):
         super().__init__()
         self.setWindowTitle("Telefon Dukkani Yonetim Sistemi")
         self.resize(1000, 650)
-
         self.sekmeler = QTabWidget()
         self.setCentralWidget(self.sekmeler)
 
-        self.sekmeler.addTab(UrunlerEkrani(), "Urunler")
+        self.sekmeler.addTab(UrunlerEkrani(db), "Urunler")
         self.sekmeler.addTab(SatisEkrani(), "Satis")
         self.sekmeler.addTab(AlimEkrani(), "Alim")
         self.stok_ekrani = StokEkrani()

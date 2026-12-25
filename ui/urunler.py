@@ -4,21 +4,20 @@ from PyQt6.QtWidgets import (
     QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout, QListWidget, QListWidgetItem
 )
 from PyQt6.QtCore import Qt
-from core.sahte_veri import (KATEGORILER, MARKALAR, URUN_DURUMLARI, model_listele,
-                            urun_ekle, urun_listele, urun_pasif_yap, urun_stok_ayarla)
 from ui.yardimcilar import hata_goster
-
+from core.urun import UrunServisi
 
 class UrunlerEkrani(QWidget):
-    def __init__(self):
+    def __init__(self,db,):
         super().__init__()
-
+        
+        self.servis = UrunServisi(db)
         self.arama_kutusu = QLineEdit()
         self.arama_kutusu.setPlaceholderText("Urun adinda ara...")
         self.arama_kutusu.textChanged.connect(self.tabloyu_doldur)
 
         self.kategori_filtresi = QComboBox()
-        self.kategori_filtresi.addItems(["Tumu"] + KATEGORILER)
+        self.kategori_filtresi.addItems(["Tumu"] + self.servis.kategori_listele())
         self.kategori_filtresi.currentTextChanged.connect(self.tabloyu_doldur)
 
         ekle_butonu = QPushButton("Ekle")
@@ -52,7 +51,7 @@ class UrunlerEkrani(QWidget):
     def tabloyu_doldur(self):
         arama = self.arama_kutusu.text()
         kategori = self.kategori_filtresi.currentText()
-        urunler = urun_listele(arama_metni=arama, kategori=kategori)
+        urunler = self.servis.listele(arama_metni=arama, kategori=kategori)
 
         self.urunler = urunler
         self.tablo.setRowCount(len(urunler))
@@ -67,8 +66,12 @@ class UrunlerEkrani(QWidget):
         if not 0 <= satir < len(self.urunler):
             hata_goster(self, "Once bir urun secin.")
             return
-        urun_pasif_yap(self.urunler[satir]["urun_id"])
-        self.tabloyu_doldur()
+        try:
+            self.servis.pasif_yap(self.urunler[satir]["urun_id"])
+            self.tabloyu_doldur()
+            return True
+        except Exception as e:
+            hata_goster(self,str(e))
 
     def ekle_tiklandi(self):
         d = QDialog(self)
@@ -77,14 +80,14 @@ class UrunlerEkrani(QWidget):
         sku, ad, imei = QLineEdit(), QLineEdit(), QLineEdit()
         imei.setMaxLength(15)
         kategori, marka, durum, model = QComboBox(), QComboBox(), QComboBox(), QComboBox()
-        kategori.addItems(KATEGORILER)
-        marka.addItems(MARKALAR)
-        durum.addItems(URUN_DURUMLARI)
+        kategori.addItems(self.servis.kategori_listele())
+        marka.addItems(self.servis.marka_listele)
+        durum.addItems(self.servis.urun_durumu_listele)
         model.addItem("(telefon degil)", None)
-        for m in model_listele():
+        for m in self.servis.model_listele():
             model.addItem(m["ad"], m["model_id"])
         uyumlu = QListWidget()
-        for m in model_listele():
+        for m in self.servis.model_listele():
             oge = QListWidgetItem(m["ad"], uyumlu)
             oge.setData(Qt.ItemDataRole.UserRole, m["model_id"])
             oge.setCheckState(Qt.CheckState.Unchecked)
@@ -104,7 +107,7 @@ class UrunlerEkrani(QWidget):
             return
         if not sku.text().strip() or not ad.text().strip():
             hata_goster(self, "SKU ve ad bos birakilamaz.")
-        elif not urun_ekle(sku.text().strip(), ad.text().strip(), kategori.currentText(),
+        elif not self.servis.ekle(sku.text().strip(), ad.text().strip(), kategori.currentText(),
                            marka.currentText(), durum.currentText(), model.currentData(),
                            imei.text().strip() or None, min_stok.value(),
                            maliyet.value(), kar.value(),
@@ -145,8 +148,12 @@ class UrunlerEkrani(QWidget):
         return kapsayici
 
     def stok_degisti(self, urun, kutu, deger):
-        urun_stok_ayarla(urun["urun_id"], deger)
-        self.stok_rengini_ayarla(kutu)
+        try:
+            self.servis.stok_ayarla(urun["urun_id"], deger)
+            self.stok_rengini_ayarla(kutu)
+            return True
+        except Exception as e:
+            hata_goster(self,str(e))
 
     def stok_rengini_ayarla(self, kutu):
         kutu.setStyleSheet("background-color: red; color: white;" if kutu.value() < kutu.property('min_stok') else "")
