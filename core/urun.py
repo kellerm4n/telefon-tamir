@@ -1,56 +1,124 @@
 from core.veritabani import Veritabani
-
+import pyodbc
 
 class UrunServisi:
     def __init__(self, db: Veritabani):
         self.db = db
 
     def listele(self, arama_metni="", kategori="Tumu"):
-        # aktif=1 urunler + kategoriler JOIN; ad LIKE filtresi; kategori "Tumu" degilse filtrele.
-        # stok: SELECT icinde dbo.fn_stok(u.urun_id) AS stok.
-        # satis_fiyati: dbo.fn_satis_fiyati(u.urun_id) AS satis_fiyati. float'a cevir.
-        raise NotImplementedError
+            if kategori == "Tumu":
+                urunler = self.db.sorgula("""SELECT u.urun_id, u.sku, u.ad, k.ad AS kategori, m.ad AS marka,
+                                    ud.ad AS urun_durumu, u.model_id, u.imei, u.min_stok,
+                                    dbo.fn_stok(u.urun_id) AS stok,
+                                    dbo.fn_satis_fiyati(u.urun_id) AS satis_fiyati
+                                FROM urunler AS u
+                                INNER JOIN kategoriler AS k ON k.kategori_id = u.kategori_id
+                                INNER JOIN markalar AS m ON m.marka_id = u.marka_id
+                                INNER JOIN urun_durumlari AS ud ON ud.urun_durum_id = u.urun_durum_id
+                                WHERE u.aktif = 1 AND u.ad LIKE ?""", (f"%{arama_metni}%",))
+            else:
+                urunler = self.db.sorgula("""SELECT u.urun_id, u.sku, u.ad, k.ad AS kategori, m.ad AS marka,
+                                    ud.ad AS urun_durumu, u.model_id, u.imei, u.min_stok,
+                                    dbo.fn_stok(u.urun_id) AS stok,
+                                    dbo.fn_satis_fiyati(u.urun_id) AS satis_fiyati
+                                FROM urunler AS u
+                                INNER JOIN kategoriler AS k ON k.kategori_id = u.kategori_id
+                                INNER JOIN markalar AS m ON m.marka_id = u.marka_id
+                                INNER JOIN urun_durumlari AS ud ON ud.urun_durum_id = u.urun_durum_id
+                                WHERE u.aktif = 1 AND u.ad LIKE ?""" + " AND k.ad = ?", (f"%{arama_metni}%", kategori))
+
+            for urun in urunler:
+                urun["satis_fiyati"] = float(urun["satis_fiyati"])
+            return urunler
 
     def ekle(self, sku, ad, kategori, marka, urun_durumu, model_id, imei, min_stok, maliyet_fiyati, kar_yuzdesi, uyumlu_modeller=()):
-        # 1) kategori, marka, durum adlarindan id bul (_id_bul).
-        # 2) urunler INSERT (OUTPUT INSERTED.urun_id).
-        # 3) urun_fiyatlari INSERT.
-        # 4) her uyumlu model icin urun_uyumluluk INSERT.
-        # Tekrar eden sku/imei: geri_al, False dondur.
-        raise NotImplementedError
+        try:
+            kategori_id=self._id_bul('kategoriler',kategori)
+            marka_id=self._id_bul('markalar',marka)
+            urun_durum_id=self._id_bul('urun_durumlari',urun_durumu)
+            urun_id=self.db.sorgula("INSERT INTO urunler(sku,ad,kategori_id,marka_id,urun_durum_id,model_id,imei,min_stok,aktif) OUTPUT INSERTED.urun_id VALUES(?,?,?,?,?,?,?,?,?)",(sku,ad,kategori_id,marka_id,urun_durum_id,model_id,imei,min_stok,1))[0]['urun_id']
+            self.db.calistir("INSERT INTO urun_fiyatlari(urun_id,maliyet_fiyati,kar_yuzdesi) values(?,?,?)",(urun_id,maliyet_fiyati,kar_yuzdesi))
+            for model_id in uyumlu_modeller:
+                self.db.calistir(
+                    "INSERT INTO urun_uyumluluk (urun_id, model_id) VALUES (?, ?)",(urun_id, model_id),)
+            self.db.onayla()
+            return True
+        except pyodbc.IntegrityError as p:
+            self.db.geri_al()
+            print(f"hata :{p}")
+            return False
+        except Exception as e:
+            self.db.geri_al()
+            print(f"hata :{e}")
+            return False
+
+
 
     def model_listele(self):
-        # telefon_modelleri: model_id, ad (ORDER BY ad).
-        raise NotImplementedError
+        return self.db.sorgula("select model_id,ad from telefon_modelleri order by ad asc")
 
     def pasif_yap(self, urun_id):
-        # UPDATE urunler SET aktif = 0. Silme yapma.
-        raise NotImplementedError
+        try:
+            kontrol=self.db.calistir("update urunler set aktif=0 where urun_id=?",(urun_id,))
+            if kontrol==1:
+                self.db.onayla()
+                return True
+            else:
+                self.db.geri_al()
+                return False
+        except Exception as e :
+            self.db.geri_al()
+            raise RuntimeError("pasif yapılamadi hata :",e)
 
     def stok_ayarla(self, urun_id, yeni_stok):
+        try:
+            stok=self._stok_getir(urun_id)
+            yeni_stok_hesapla=yeni_stok - stok
+            if  yeni_stok_hesapla>0:
+                self.db.calistir("INSERT INTO stok_hareketleri(urun_id,hareket_tur_id,miktar,aciklama) values(?,?,?,?)",(urun_id,4,abs(yeni_stok_hesapla),'duzeltme'))
+                self.db.onayla()
+                return True
+            elif yeni_stok_hesapla<0:
+                self.db.calistir("INSERT INTO stok_hareketleri(urun_id,hareket_tur_id,miktar,aciklama) values(?,?,?,?)",(urun_id,5,abs(yeni_stok_hesapla),'duzeltme'))
+                self.db.onayla()
+                return True
+            elif yeni_stok_hesapla==0:
+                return True
+        except Exception as e:
+            self.db.geri_al()
+            raise RuntimeError(f"stok ayarlanamadı: {e}")
         # fark = yeni_stok - _stok_getir(urun_id). fark 0 ise True.
         # stok_hareketleri INSERT: DUZELTME_ARTI ya da DUZELTME_EKSI, miktar = abs(fark).
         raise NotImplementedError
 
     def _stok_getir(self, urun_id):
-        # SELECT dbo.fn_stok(?) AS stok
-        raise NotImplementedError
+        stok=self.db.sorgula("select dbo.fn_stok(?) as stok",(urun_id,))
+        return stok[0]['stok']
 
     def _id_bul(self, tablo, ad):
-        # Sadece kategoriler/markalar/urun_durumlari: WHERE ad = ?, id dondur.
-        raise NotImplementedError
+        if tablo == "kategoriler":
+            sql="select kategori_id as id from kategoriler where ad=?"
+        elif tablo == "markalar":
+            sql="select marka_id as id from markalar where ad=?"
+        elif tablo == "urun_durumlari":
+            sql="select urun_durum_id as id from urun_durumlari where ad=?"
+        else:
+            raise ValueError("geçersiz tablo")
+        satirlar=self.db.sorgula(sql,(ad,))
+        if not satirlar:
+            return None
+        
+        return satirlar[0]["id"]
 
     def kategori_listele(self):
-        # SELECT ad FROM kategoriler ORDER BY kategori_id
-        # Doner: list[str]  ->  [s["ad"] for s in satirlar]
-        raise NotImplementedError
-
+        satirlar= self.db.sorgula("select ad from kategoriler ORDER BY kategori_id asc")
+        return [s["ad"] for s in satirlar]
     def marka_listele(self):
-        # SELECT ad FROM markalar ORDER BY marka_id
-        # Doner: list[str]  ->  [s["ad"] for s in satirlar]
-        raise NotImplementedError
+        satirlar= self.db.sorgula("select ad from markalar ORDER BY marka_id asc")
+        return [s["ad"] for s in satirlar]
 
     def urun_durumu_listele(self):
-        # SELECT ad FROM urun_durumlari ORDER BY urun_durum_id
-        # Doner: list[str]  ->  [s["ad"] for s in satirlar]
-        raise NotImplementedError
+        satirlar= self.db.sorgula("select ad from urun_durumlari ORDER BY urun_durum_id asc")
+        return [s["ad"] for s in satirlar]
+    
+        
