@@ -81,8 +81,8 @@ class UrunlerEkrani(QWidget):
         imei.setMaxLength(15)
         kategori, marka, durum, model = QComboBox(), QComboBox(), QComboBox(), QComboBox()
         kategori.addItems(self.servis.kategori_listele())
-        marka.addItems(self.servis.marka_listele)
-        durum.addItems(self.servis.urun_durumu_listele)
+        marka.addItems(self.servis.marka_listele())
+        durum.addItems(self.servis.urun_durumu_listele())
         model.addItem("(telefon degil)", None)
         for m in self.servis.model_listele():
             model.addItem(m["ad"], m["model_id"])
