@@ -7,7 +7,8 @@ from ui.musteriler import MusterilerEkrani
 from PyQt6.QtWidgets import QMainWindow, QTabWidget
 from ui.stok import StokEkrani
 from ui.borclar import BorclarEkrani
-
+from core.alim import AlimServisi
+from core.urun import UrunServisi
 
 class AnaPencere(QMainWindow):
     def __init__(self,db):
@@ -16,7 +17,8 @@ class AnaPencere(QMainWindow):
         self.resize(1000, 650)
         self.sekmeler = QTabWidget()
         self.setCentralWidget(self.sekmeler)
-
+        self.servis = AlimServisi(db) 
+        self.urun_servisi = UrunServisi(db)
         self.sekmeler.addTab(UrunlerEkrani(db), "Urunler")
         self.sekmeler.addTab(SatisEkrani(), "Satis")
         self.sekmeler.addTab(AlimEkrani(), "Alim")
