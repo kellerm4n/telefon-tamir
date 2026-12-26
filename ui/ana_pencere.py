@@ -11,7 +11,7 @@ from core.alim import AlimServisi
 from core.urun import UrunServisi
 from core.satis import SatisServisi
 from core.musteri import MusteriServisi
-
+from core.finans import FinansServisi
 class AnaPencere(QMainWindow):
     def __init__(self,db):
         super().__init__()
@@ -23,6 +23,7 @@ class AnaPencere(QMainWindow):
         self.musteri_servisi=MusteriServisi(db)
         self.urun_servisi = UrunServisi(db)
         self.satis_servisi=SatisServisi(db)
+        self.finans_servisi=FinansServisi(db)
         self.sekmeler.addTab(UrunlerEkrani(db), "Urunler")
         self.sekmeler.addTab(SatisEkrani(db), "Satis")
         self.sekmeler.addTab(AlimEkrani(db), "Alim")
@@ -30,8 +31,8 @@ class AnaPencere(QMainWindow):
         self.sekmeler.addTab(self.stok_ekrani, "Stok")
         self.sekmeler.addTab(TamirEkrani(), "Tamir")
         self.sekmeler.addTab(MusterilerEkrani(db), "Musteriler")
-        self.sekmeler.addTab(FinansEkrani(), "Finans")
-        self.sekmeler.addTab(BorclarEkrani(), "Borclar")
+        self.sekmeler.addTab(FinansEkrani(db), "Finans")
+        self.sekmeler.addTab(BorclarEkrani(db), "Borclar")
         self.sekmeler.currentChanged.connect(self.sekme_degisti)
 
     def sekme_degisti(self, i):

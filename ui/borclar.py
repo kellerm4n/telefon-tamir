@@ -1,13 +1,13 @@
 from PyQt6.QtWidgets import (QWidget, QVBoxLayout, QTableWidget, QTableWidgetItem,
                              QHeaderView, QPushButton, QComboBox, QDoubleSpinBox)
-from core.sahte_veri import ODEME_YONTEMLERI, acik_fatura_listele, odeme_ekle
 from ui.yardimcilar import para_formatla, hata_goster, form_penceresi
-
+from core.finans import FinansServisi
 
 class BorclarEkrani(QWidget):
-    def __init__(self):
+    def __init__(self,db):
         super().__init__()
         self.faturalar = []
+        self.servis_finans_servisi=FinansServisi(db)
         self.tablo = QTableWidget(0, 6)
         self.tablo.setHorizontalHeaderLabels(["Fatura No", "Taraf", "Toplam", "Odenen", "Kalan", "Vade"])
         self.tablo.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
@@ -19,7 +19,7 @@ class BorclarEkrani(QWidget):
         self.tabloyu_doldur()
 
     def tabloyu_doldur(self):
-        self.faturalar = acik_fatura_listele()
+        self.faturalar = self.servis_finans_servisi.acik_fatura_listele()
         self.tablo.setRowCount(len(self.faturalar))
         for i, f in enumerate(self.faturalar):
             vade = f["vade_tarihi"].toString("dd.MM.yyyy") if f["vade_tarihi"] else ""
@@ -37,7 +37,11 @@ class BorclarEkrani(QWidget):
         tutar = QDoubleSpinBox(minimum=0.01, maximum=f["kalan"], suffix=" TL")
         tutar.setValue(f["kalan"])
         yontem = QComboBox()
-        yontem.addItems(ODEME_YONTEMLERI)
+        yontem.addItems(self.servis_finans_servisi.odeme_yontemi_listele())
         if form_penceresi(self, "Odeme Ekle", [("Tutar", tutar), ("Yontem", yontem)]):
-            odeme_ekle(f["fatura_id"], tutar.value(), yontem.currentText())
+            try:
+                if not self.servis_finans_servisi.odeme_ekle(f["fatura_id"], tutar.value(), yontem.currentText()):
+                    hata_goster(self,"Odeme kaydedilemedi.")
+            except Exception as e:
+                hata_goster(self,str(e))
             self.tabloyu_doldur()

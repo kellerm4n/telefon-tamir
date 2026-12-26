@@ -3,12 +3,11 @@ from PyQt6.QtWidgets import (
     QTableWidget, QTableWidgetItem, QHeaderView, QDateEdit
 )
 from PyQt6.QtCore import QDate
-from core.sahte_veri import finans_ozeti
 from ui.yardimcilar import para_formatla
-
+from core.finans import FinansServisi
 
 class FinansEkrani(QWidget):
-    def __init__(self):
+    def __init__(self,db):
         super().__init__()
 
         self.baslangic_kutusu = QDateEdit()
@@ -20,6 +19,7 @@ class FinansEkrani(QWidget):
         self.bitis_kutusu.setCalendarPopup(True)
 
         goster_butonu = QPushButton("Goster")
+        self.servis = FinansServisi(db)
         goster_butonu.clicked.connect(self.ozeti_yenile)
 
         ust_satir = QHBoxLayout()
@@ -43,7 +43,7 @@ class FinansEkrani(QWidget):
         self.ozeti_yenile()
 
     def ozeti_yenile(self):
-        ozet = finans_ozeti(self.baslangic_kutusu.date(), self.bitis_kutusu.date())
+        ozet = self.servis.ozet(self.baslangic_kutusu.date(), self.bitis_kutusu.date())
         satirlar = [
             ("Gelir", ozet["gelir"]),
             ("Gider", ozet["gider"]),
