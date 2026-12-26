@@ -9,9 +9,6 @@ class AlimServisi:
         try:
             tedarikci_liste=self.db.sorgula("SELECT tedarikci_id, ad FROM tedarikciler ORDER BY ad asc")
             return tedarikci_liste
-
-
-
         except:
             raise
 
