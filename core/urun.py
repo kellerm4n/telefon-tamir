@@ -49,8 +49,7 @@ class UrunServisi:
             return False
         except Exception as e:
             self.db.geri_al()
-            print(f"hata :{e}")
-            return False
+            raise RuntimeError(f"urun eklenemedi hata: {e}")
 
 
 

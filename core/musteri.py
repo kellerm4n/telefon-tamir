@@ -16,7 +16,7 @@ class MusteriServisi:
             self.db.onayla()
             return True
         except Exception as e:
-            self.db.geri_al
+            self.db.geri_al()
             raise RuntimeError(f"urun eklenemedi")
 
     def guncelle(self, musteri_id, ad_soyad, telefon, eposta, fiyat):

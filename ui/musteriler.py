@@ -1,46 +1,40 @@
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QTableWidget, QTableWidgetItem,
-    QHeaderView, QPushButton, QLineEdit, QLabel, QDialog, QFormLayout,
-    QDialogButtonBox, QDoubleSpinBox
+    QHeaderView, QPushButton, QLineEdit, QLabel, QDoubleSpinBox
 )
 from PyQt6.QtCore import Qt
 from core.sahte_veri import musteri_listele, musteri_ekle, musteri_guncelle
-from ui.yardimcilar import para_formatla, hata_goster
+from ui.yardimcilar import para_formatla, hata_goster, alan_izgarasi, Pencere
 from core.musteri import MusteriServisi
 
 
-class MusteriFormuDialog(QDialog):
+class ParaHucresi(QTableWidgetItem):
+    def __init__(self, deger):
+        super().__init__(para_formatla(deger))
+        self.deger=float(deger or 0)
+
+    def __lt__(self, diger):
+        return self.deger < diger.deger
+
+
+class MusteriFormuDialog(Pencere):
     def __init__(self, parent=None):
-        super().__init__(parent)
-        self.setWindowTitle("Yeni Musteri")
+        super().__init__(parent, "Yeni müşteri")
         self.ad_kutusu = QLineEdit()
         self.telefon_kutusu = QLineEdit()
         self.eposta_kutusu = QLineEdit()
 
         self.fiyat_kutusu = QDoubleSpinBox(maximum=10_000_000, suffix=" TL")
 
-        form = QFormLayout()
-        form.addRow("Ad Soyad:", self.ad_kutusu)
-        form.addRow("Telefon:", self.telefon_kutusu)
-        form.addRow("E-posta:", self.eposta_kutusu)
-        form.addRow("Fiyat:", self.fiyat_kutusu)
+        self.govde.addLayout(alan_izgarasi([
+            ("Ad Soyad", self.ad_kutusu), ("Telefon", self.telefon_kutusu),
+            ("E-posta", self.eposta_kutusu), ("Fiyat", self.fiyat_kutusu)], 1))
 
-        butonlar = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
-        )
-        butonlar.accepted.connect(self.kontrol_et)
-        butonlar.rejected.connect(self.reject)
-
-        duzen = QVBoxLayout()
-        duzen.addLayout(form)
-        duzen.addWidget(butonlar)
-        self.setLayout(duzen)
-
-    def kontrol_et(self):
+    def accept(self):
         if not self.ad_kutusu.text().strip():
-            hata_goster(self, "Ad Soyad bos birakilamaz.")
+            hata_goster(self, "Ad Soyad boş bırakılamaz.")
             return
-        self.accept()
+        super().accept()
 
     def veriyi_al(self):
         return (self.ad_kutusu.text().strip(), self.telefon_kutusu.text().strip(),
@@ -55,18 +49,18 @@ class MusterilerEkrani(QWidget):
         ekle_butonu = QPushButton("Ekle")
         ekle_butonu.clicked.connect(self.musteri_ekle_tiklandi)
 
-        duzenle_butonu = QPushButton("Duzenle")
+        duzenle_butonu = QPushButton("Düzenle")
         duzenle_butonu.clicked.connect(self.duzenle_tiklandi)
 
         ust_satir = QHBoxLayout()
-        ust_satir.addWidget(QLabel("Musteriler"))
+        ust_satir.addWidget(QLabel("Müşteriler", objectName="baslik"))
         ust_satir.addStretch()
         ust_satir.addWidget(ekle_butonu)
         ust_satir.addWidget(duzenle_butonu)
 
         self.tablo = QTableWidget()
         self.tablo.setColumnCount(4)
-        self.tablo.setHorizontalHeaderLabels(["Ad Soyad", "Telefon", "Fiyat", "Kalan Borc"])
+        self.tablo.setHorizontalHeaderLabels(["Ad Soyad", "Telefon", "Fiyat", "Kalan Borç"])
         self.tablo.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         self.tablo.setSortingEnabled(True)
 
@@ -84,8 +78,8 @@ class MusterilerEkrani(QWidget):
         for satir_no, m in enumerate(musteriler):
             self.tablo.setItem(satir_no, 0, self.ad_hucresi(m))
             self.tablo.setItem(satir_no, 1, QTableWidgetItem(m["telefon"] or ""))
-            self.tablo.setItem(satir_no, 2, QTableWidgetItem(para_formatla(m["fiyat"])))
-            self.tablo.setItem(satir_no, 3, QTableWidgetItem(para_formatla(m["kalan_borc"])))
+            self.tablo.setItem(satir_no,2,ParaHucresi(m['fiyat']))
+            self.tablo.setItem(satir_no,3,ParaHucresi(m['kalan_borc']))
         self.tablo.setSortingEnabled(True)
 
     def musteri_ekle_tiklandi(self):
@@ -107,17 +101,20 @@ class MusterilerEkrani(QWidget):
     def duzenle_tiklandi(self):
         satir = self.tablo.currentRow()
         if satir < 0:
-            hata_goster(self, "Once bir musteri secin.")
+            hata_goster(self, "Önce bir müşteri seçin.")
             return
         musteri_id = self.tablo.item(satir, 0).data(Qt.ItemDataRole.UserRole)
         m = next(k for k in self.servis.listele() if k["musteri_id"] == musteri_id)
         dialog = MusteriFormuDialog(self)
-        dialog.setWindowTitle("Musteriyi Duzenle")
+        dialog.setWindowTitle("Müşteriyi Düzenle")
         dialog.ad_kutusu.setText(m["ad_soyad"])
         dialog.telefon_kutusu.setText(m["telefon"] or "")
         dialog.eposta_kutusu.setText(m["eposta"] or "")
         dialog.fiyat_kutusu.setValue(float(m["fiyat"]))
         if dialog.exec():
             ad, telefon, eposta, fiyat = dialog.veriyi_al()
-            self.servis.guncelle(musteri_id, ad, telefon or None, eposta, fiyat)
+            try:
+                self.servis.guncelle(musteri_id,ad,telefon or None,eposta,fiyat)
+            except Exception as e:
+                return hata_goster(self,str(e))
             self.tabloyu_doldur()
