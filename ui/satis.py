@@ -2,20 +2,22 @@ from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QComboBox, QPushButton,
     QTableWidget, QTableWidgetItem, QHeaderView, QLabel, QSpinBox, QDoubleSpinBox
 )
-from core.sahte_veri import ODEME_YONTEMLERI, musteri_listele, urun_listele, satisi_tamamla
+from core.satis import SatisServisi
+from core.musteri import MusteriServisi
 from ui.yardimcilar import para_formatla, hata_goster, bilgi_goster, VadeKutusu
 
 
 class SatisEkrani(QWidget):
-    def __init__(self):
+    def __init__(self,db):
         super().__init__()
+        self.satis_servisi=SatisServisi(db)
+        self.satis_servisi.musteri_servisi=MusteriServisi(db)
         self.sepet = []  # sepete eklenen urunlerin listesi
 
         # --- Ust satir: urun + adet + sepete ekle ---
         self.urun_kutusu = QComboBox()
         self.musteri_kutusu = QComboBox()
         self.listeleri_yenile()
-
         self.adet_kutusu = QSpinBox()
         self.adet_kutusu.setMinimum(1)
         self.adet_kutusu.setMaximum(1000)
@@ -43,7 +45,7 @@ class SatisEkrani(QWidget):
         self.toplam_etiketi.setStyleSheet("font-weight: bold;")
 
         self.odeme_kutusu = QComboBox()
-        self.odeme_kutusu.addItems(ODEME_YONTEMLERI)
+        self.odeme_kutusu.addItems(["Nakit", "Kredi Kartı", "Havale/EFT"])
 
         self.odenen_kutusu = QDoubleSpinBox(maximum=100_000_000, suffix=" TL")
         self.vade_kutusu = VadeKutusu()
@@ -69,10 +71,10 @@ class SatisEkrani(QWidget):
 
     def listeleri_yenile(self):
         self.urun_kutusu.clear()
-        for u in urun_listele():
+        for u in self.satis_servisi.urun_servisi.listele():
             self.urun_kutusu.addItem(f"{u['ad']} - {para_formatla(u['satis_fiyati'])}", u)
         self.musteri_kutusu.clear()
-        for m in musteri_listele():
+        for m in self.satis_servisi.musteri_servisi.listele():
             self.musteri_kutusu.addItem(m["ad_soyad"], m["musteri_id"])
 
     def sepete_ekle(self):
@@ -118,7 +120,7 @@ class SatisEkrani(QWidget):
         if self.odenen_kutusu.value() > toplam + 0.005:
             hata_goster(self, "Odenen tutar toplami asamaz.")
             return
-        satisi_tamamla(self.musteri_kutusu.currentData(), self.sepet, odeme,
+        self.satis_servisi.satisi_tamamla(self.musteri_kutusu.currentData(), self.sepet, odeme,
                        self.odenen_kutusu.value(), self.vade_kutusu.deger())
 
         bilgi_goster(self, "Satis tamamlandi.")

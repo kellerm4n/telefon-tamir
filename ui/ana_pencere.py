@@ -9,6 +9,8 @@ from ui.stok import StokEkrani
 from ui.borclar import BorclarEkrani
 from core.alim import AlimServisi
 from core.urun import UrunServisi
+from core.satis import SatisServisi
+from core.musteri import MusteriServisi
 
 class AnaPencere(QMainWindow):
     def __init__(self,db):
@@ -17,11 +19,13 @@ class AnaPencere(QMainWindow):
         self.resize(1000, 650)
         self.sekmeler = QTabWidget()
         self.setCentralWidget(self.sekmeler)
-        self.servis = AlimServisi(db) 
+        self.servis = AlimServisi(db)
+        self.musteri_servisi=MusteriServisi(db)
         self.urun_servisi = UrunServisi(db)
+        self.satis_servisi=SatisServisi(db)
         self.sekmeler.addTab(UrunlerEkrani(db), "Urunler")
-        self.sekmeler.addTab(SatisEkrani(), "Satis")
-        self.sekmeler.addTab(AlimEkrani(), "Alim")
+        self.sekmeler.addTab(SatisEkrani(db), "Satis")
+        self.sekmeler.addTab(AlimEkrani(db), "Alim")
         self.stok_ekrani = StokEkrani(db)
         self.sekmeler.addTab(self.stok_ekrani, "Stok")
         self.sekmeler.addTab(TamirEkrani(), "Tamir")

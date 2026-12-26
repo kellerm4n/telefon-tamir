@@ -87,8 +87,6 @@ class UrunServisi:
         except Exception as e:
             self.db.geri_al()
             raise RuntimeError(f"stok ayarlanamadı: {e}")
-        # fark = yeni_stok - _stok_getir(urun_id). fark 0 ise True.
-        # stok_hareketleri INSERT: DUZELTME_ARTI ya da DUZELTME_EKSI, miktar = abs(fark).
         raise NotImplementedError
 
     def _stok_getir(self, urun_id):
