@@ -10,15 +10,14 @@ from core.urun import UrunServisi
 class AlimEkrani(QWidget):
     def __init__(self,db):
         super().__init__()
-
         self.tedarikci_kutusu = QComboBox()
         self.urun_kutusu = QComboBox()
+        self.servis = AlimServisi(db)     
+        self.urun_servisi = UrunServisi(db)
         self.listeleri_yenile()
         self.adet_kutusu = QSpinBox()
         self.adet_kutusu.setMinimum(1)
         self.adet_kutusu.setMaximum(100000)
-        self.servis = AlimServisi(db)     
-        self.urun_servisi = UrunServisi(db)
         self.maliyet_kutusu = QDoubleSpinBox()
         self.maliyet_kutusu.setMaximum(1_000_000)
         self.maliyet_kutusu.setSuffix(" TL")
