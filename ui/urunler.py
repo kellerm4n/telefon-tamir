@@ -144,6 +144,17 @@ class UrunlerEkrani(QWidget):
         kategori.addItems(self.servis.kategori_listele())
         marka.addItems(self.servis.marka_listele())
         durum.addItems(self.servis.urun_durumu_listele())
+        sku.setPlaceholderText("Boş bırakılırsa otomatik üretilir")
+        son_otomatik = {"deger": ""}
+
+        def sku_guncelle(*_):
+            if not sku.text().strip() or sku.text().strip() == son_otomatik["deger"]:
+                yeni_sku = self.servis.sku_uret(kategori.currentText())
+                son_otomatik["deger"] = yeni_sku
+                sku.setText(yeni_sku)
+
+        kategori.currentTextChanged.connect(sku_guncelle)
+        sku_guncelle()
         model.addItem("(telefon degil)", None)
         for m in self.servis.model_listele():
             model.addItem(m["ad"], m["model_id"])
@@ -157,7 +168,7 @@ class UrunlerEkrani(QWidget):
         maliyet = QDoubleSpinBox(maximum=1_000_000)
         kar = QDoubleSpinBox(maximum=9999)
         d.govde.addLayout(alan_izgarasi([
-            ("SKU", sku), ("Ad", ad), ("Kategori", kategori), ("Marka", marka),
+            ("SKU (Stok Kodu)", sku), ("Ad", ad), ("Kategori", kategori), ("Marka", marka),
             ("Durum", durum), ("Model", model), ("IMEI", imei), ("Min. stok", min_stok),
             ("Maliyet", maliyet), ("Kâr %", kar)], 2))
         kar_etiketi = QLabel()
@@ -181,11 +192,12 @@ class UrunlerEkrani(QWidget):
         d.govde.addWidget(uyumlu)
         if not d.exec():
             return
-        if not sku.text().strip() or not ad.text().strip():
-            hata_goster(self, "SKU ve ad boş bırakılamaz.")
+        if not ad.text().strip():
+            hata_goster(self, "Ad boş bırakılamaz.")
             return
+        sku_degeri = sku.text().strip() or self.servis.sku_uret(kategori.currentText())
         try:
-            eklendi=self.servis.ekle(sku.text().strip(),ad.text().strip(),kategori.currentText(),
+            eklendi=self.servis.ekle(sku_degeri,ad.text().strip(),kategori.currentText(),
                            marka.currentText(), durum.currentText(), model.currentData(),
                            imei.text().strip() or None, min_stok.value(),
                            maliyet.value(), kar.value(),

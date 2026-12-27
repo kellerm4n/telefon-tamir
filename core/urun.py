@@ -107,6 +107,24 @@ class UrunServisi:
         
         return satirlar[0]["id"]
 
+    def sku_uret(self, kategori):
+        onekler = {
+            "Telefon": "TEL",
+            "Kılıf": "KLF",
+            "Aksesuar": "AKS",
+            "Parça": "PRC",
+        }
+        on_ek = onekler.get(kategori, "URN")
+        satirlar = self.db.sorgula("SELECT sku FROM urunler WHERE sku LIKE ?", (f"{on_ek}-%",))
+        en_buyuk = 0
+        for s in satirlar:
+            parcalar = s["sku"].split("-")
+            if len(parcalar) == 2 and parcalar[1].isdigit():
+                sayi = int(parcalar[1])
+                if sayi > en_buyuk:
+                    en_buyuk = sayi
+        return f"{on_ek}-{en_buyuk + 1:04d}"
+
     def kategori_listele(self):
         satirlar= self.db.sorgula("select ad from kategoriler ORDER BY kategori_id asc")
         return [s["ad"] for s in satirlar]

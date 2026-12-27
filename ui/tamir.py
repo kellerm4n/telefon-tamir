@@ -2,17 +2,19 @@ from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLineEdit, QComboBox,
     QPushButton, QDoubleSpinBox, QTableWidget, QTableWidgetItem, QHeaderView, QLabel, QSpinBox
 )
-from core.sahte_veri import (TAMIR_DURUMLARI, model_listele, musteri_listele,
-                            tamir_listele, tamir_kaydi_ekle, tamir_durum_guncelle,
-                            urun_listele, tamir_parca_ekle)
+from core.tamir import TamirServisi
+from core.musteri import MusteriServisi
+from core.urun import UrunServisi
 from ui.yardimcilar import hata_goster, bilgi_goster, form_penceresi, kart, alan_izgarasi
 
 
 class TamirEkrani(QWidget):
-    DURUMLAR = TAMIR_DURUMLARI
-
-    def __init__(self):
+    def __init__(self, db):
         super().__init__()
+        self.servis = TamirServisi(db)
+        self.musteri_servisi = MusteriServisi(db)
+        self.urun_servisi = UrunServisi(db)
+        self.kayitlar = []
 
         # --- Yeni kabul formu ---
         self.musteri_kutusu = QComboBox()
@@ -45,7 +47,7 @@ class TamirEkrani(QWidget):
         self.tablo.horizontalHeader().setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
 
         self.durum_kutusu = QComboBox()
-        self.durum_kutusu.addItems(self.DURUMLAR)
+        self.durum_kutusu.addItems(self.servis.durum_listele())
         durum_guncelle_butonu = QPushButton("Seçili Kaydın Durumunu Güncelle")
         durum_guncelle_butonu.clicked.connect(self.durum_guncelle_tiklandi)
 
@@ -68,9 +70,9 @@ class TamirEkrani(QWidget):
         self.tabloyu_doldur()
 
     def tabloyu_doldur(self):
-        kayitlar = tamir_listele()
-        self.tablo.setRowCount(len(kayitlar))
-        for satir_no, k in enumerate(kayitlar):
+        self.kayitlar = self.servis.listele()
+        self.tablo.setRowCount(len(self.kayitlar))
+        for satir_no, k in enumerate(self.kayitlar):
             self.tablo.setItem(satir_no, 0, QTableWidgetItem(k["musteri"]))
             self.tablo.setItem(satir_no, 1, QTableWidgetItem(k["cihaz"]))
             self.tablo.setItem(satir_no, 2, QTableWidgetItem(k["imei"] or ""))
@@ -78,22 +80,30 @@ class TamirEkrani(QWidget):
             self.tablo.setItem(satir_no, 4, QTableWidgetItem(k["durum"]))
 
     def listeleri_yenile(self):
+        secili_musteri = self.musteri_kutusu.currentData()
+        secili_cihaz = self.cihaz_kutusu.currentData()
         self.musteri_kutusu.clear()
-        for m in musteri_listele():
+        for m in self.musteri_servisi.listele():
             self.musteri_kutusu.addItem(m["ad_soyad"], m["musteri_id"])
         self.cihaz_kutusu.clear()
-        for m in model_listele():
+        for m in self.urun_servisi.model_listele():
             self.cihaz_kutusu.addItem(m["ad"], m["model_id"])
+        for kutu, secili in ((self.musteri_kutusu, secili_musteri), (self.cihaz_kutusu, secili_cihaz)):
+            kutu.setCurrentIndex(max(kutu.findData(secili), 0))
 
     def kabul_et_tiklandi(self):
         ariza = self.ariza_kutusu.text().strip()
         if self.musteri_kutusu.currentData() is None or not ariza:
             hata_goster(self, "Müşteri ve Arıza alanları boş bırakılamaz.")
             return
-        tamir_kaydi_ekle(self.musteri_kutusu.currentData(), self.cihaz_kutusu.currentData(),
-                         self.imei_kutusu.text().strip() or None,
-                         self.renk_kutusu.text().strip() or None,
-                         ariza, self.ucret_kutusu.value())
+        try:
+            self.servis.kayit_ekle(self.musteri_kutusu.currentData(), self.cihaz_kutusu.currentData(),
+                                   self.imei_kutusu.text().strip() or None,
+                                   self.renk_kutusu.text().strip() or None,
+                                   ariza, self.ucret_kutusu.value())
+        except Exception as e:
+            hata_goster(self, str(e))
+            return
         bilgi_goster(self, "Tamir kaydı oluşturuldu.")
         self.imei_kutusu.clear()
         self.renk_kutusu.clear()
@@ -106,8 +116,12 @@ class TamirEkrani(QWidget):
         if not secili:
             hata_goster(self, "Lütfen bir tamir kaydı seçin.")
             return
-        kayit = tamir_listele()[secili[0].row()]
-        tamir_durum_guncelle(kayit["tamir_id"], self.durum_kutusu.currentText())
+        kayit = self.kayitlar[secili[0].row()]
+        try:
+            if not self.servis.durum_guncelle(kayit["tamir_id"], self.durum_kutusu.currentText()):
+                hata_goster(self, "Durum güncellenemedi (kayıt kapanmış veya aynı durum seçili).")
+        except Exception as e:
+            hata_goster(self, str(e))
         self.tabloyu_doldur()
 
     def parca_ekle_tiklandi(self):
@@ -115,11 +129,11 @@ class TamirEkrani(QWidget):
         if satir < 0:
             hata_goster(self, "Lütfen bir tamir kaydı seçin.")
             return
-        kayit = tamir_listele()[satir]
+        kayit = self.kayitlar[satir]
         if kayit["durum"] in ("Teslim Edildi", "İptal"):
             hata_goster(self, "Kapanmış kayda parça eklenemez.")
             return
-        parcalar = urun_listele(kategori="Parça")
+        parcalar = self.urun_servisi.listele(kategori="Parça")
         parca = QComboBox()
         for u in parcalar:
             parca.addItem(f"{u['ad']} (stok: {u['stok']})", u["urun_id"])
@@ -133,8 +147,16 @@ class TamirEkrani(QWidget):
         if not form_penceresi(self, "Parça Ekle",
                               [("Parça", parca), ("Miktar", miktar), ("Birim Fiyat", fiyat)]):
             return
-        if parca.currentData() is None or not tamir_parca_ekle(
-                kayit["tamir_id"], parca.currentData(), miktar.value(), fiyat.value()):
+        if parca.currentData() is None:
+            hata_goster(self, "Önce parça ürünü ekleyin.")
+            return
+        try:
+            eklendi = self.servis.parca_ekle(
+                kayit["tamir_id"], parca.currentData(), miktar.value(), fiyat.value())
+        except Exception as e:
+            hata_goster(self, str(e))
+            return
+        if not eklendi:
             hata_goster(self, "Parça eklenemedi (stok yetersiz olabilir).")
         else:
             bilgi_goster(self, "Parça eklendi.")

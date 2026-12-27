@@ -1,33 +1,153 @@
 from core.veritabani import Veritabani
+from core.fatura import FaturaServisi
 
 
 class TamirServisi:
     def __init__(self, db: Veritabani):
         self.db = db
+        self.faturaservisi = FaturaServisi(db)
 
     def listele(self):
-        # tamir_kayitlari + musteri_cihazlari + musteriler + telefon_modelleri + tamir_durumlari.
-        # Takma adlar: musteri, cihaz, durum. ORDER BY tamir_id (UI satir sirasina guveniyor).
-        raise NotImplementedError
+        kayitlar = self.db.sorgula("""SELECT t.tamir_id, m.ad_soyad AS musteri, tm.ad AS cihaz,
+                                    c.imei, c.renk, t.ariza, t.iscilik_ucreti, d.ad AS durum
+                                FROM tamir_kayitlari AS t
+                                INNER JOIN musteri_cihazlari AS c ON c.cihaz_id = t.cihaz_id
+                                INNER JOIN musteriler AS m ON m.musteri_id = c.musteri_id
+                                INNER JOIN telefon_modelleri AS tm ON tm.model_id = c.model_id
+                                INNER JOIN tamir_durumlari AS d ON d.tamir_durum_id = t.tamir_durum_id
+                                ORDER BY t.tamir_id""")
+        for kayit in kayitlar:
+            kayit["iscilik_ucreti"] = float(kayit["iscilik_ucreti"])
+        return kayitlar
 
     def kayit_ekle(self, musteri_id, model_id, imei, renk, ariza, iscilik_ucreti):
-        # Tek transaction: musteri_cihazlari (ayni imei varsa onu kullan) -> tamir_kayitlari (Bekliyor)
-        # -> tamir_durum_gecmisi.
-        raise NotImplementedError
+        try:
+            cihaz_id = None
+            if imei:
+                cihazlar = self.db.sorgula("SELECT cihaz_id FROM musteri_cihazlari WHERE imei = ?", (imei,))
+                if cihazlar:
+                    cihaz_id = cihazlar[0]["cihaz_id"]
+            if cihaz_id is None:
+                cihaz_id = self.db.sorgula(
+                    "INSERT INTO musteri_cihazlari(musteri_id, model_id, imei, renk) "
+                    "OUTPUT INSERTED.cihaz_id VALUES (?, ?, ?, ?)",
+                    (musteri_id, model_id, imei, renk))[0]["cihaz_id"]
+            tamir_id = self.db.sorgula(
+                "INSERT INTO tamir_kayitlari(cihaz_id, tamir_durum_id, ariza, iscilik_ucreti) "
+                "OUTPUT INSERTED.tamir_id "
+                "VALUES (?, (SELECT tamir_durum_id FROM tamir_durumlari WHERE ad = 'Bekliyor'), ?, ?)",
+                (cihaz_id, ariza, iscilik_ucreti))[0]["tamir_id"]
+            self.db.calistir(
+                "INSERT INTO tamir_durum_gecmisi(tamir_id, tamir_durum_id, aciklama) "
+                "VALUES (?, (SELECT tamir_durum_id FROM tamir_durumlari WHERE ad = 'Bekliyor'), 'Cihaz kabul edildi')",
+                (tamir_id,))
+            self.db.onayla()
+            return True
+        except Exception as e:
+            self.db.geri_al()
+            raise RuntimeError(f"tamir kaydi eklenemedi hata: {e}")
 
     def parca_ekle(self, tamir_id, urun_id, miktar, birim_fiyat):
-        # Stok yetersizse False. tamir_parcalari INSERT; ayni parca varsa miktari artir (PK).
-        # stok_hareketleri INSERT (TAMIR_PARCA, tamir_id).
-        raise NotImplementedError
+        stok = self.db.sorgula("SELECT dbo.fn_stok(?) AS stok", (urun_id,))[0]["stok"]
+        if miktar > stok:
+            return False
+        try:
+            guncellenen = self.db.calistir(
+                "UPDATE tamir_parcalari SET miktar = miktar + ?, birim_fiyat = ? "
+                "WHERE tamir_id = ? AND urun_id = ?",
+                (miktar, birim_fiyat, tamir_id, urun_id))
+            if guncellenen == 0:
+                self.db.calistir(
+                    "INSERT INTO tamir_parcalari(tamir_id, urun_id, miktar, birim_fiyat) VALUES (?, ?, ?, ?)",
+                    (tamir_id, urun_id, miktar, birim_fiyat))
+            self.db.calistir(
+                "INSERT INTO stok_hareketleri(urun_id, hareket_tur_id, miktar, aciklama, tamir_id) "
+                "VALUES (?, (SELECT hareket_tur_id FROM hareket_turleri WHERE kod = 'TAMIR_PARCA'), ?, 'Tamirde kullanildi', ?)",
+                (urun_id, miktar, tamir_id))
+            self.db.onayla()
+            return True
+        except Exception as e:
+            self.db.geri_al()
+            raise RuntimeError(f"parca eklenemedi hata: {e}")
 
     def durum_guncelle(self, tamir_id, yeni_durum):
-        # tamir_durumlari'ndan id bul, kaydi guncelle, gecmise yaz.
-        # Teslim Edildi: teslim_tarihi, TAMIR faturasi (iscilik aciklama satiri + parca satirlari), fatura_id.
-        # TAMIR faturasi icin stok tekrar dusme. Toplam > 0 ise borc olarak acik kalir.
-        # Iptal: kullanilan parcalari stoga nasil geri alacagina karar ver.
-        raise NotImplementedError
+        kayitlar = self.db.sorgula(
+            """SELECT t.tamir_id, c.musteri_id, t.ariza, t.iscilik_ucreti, t.fatura_id,
+                    d.ad AS mevcut_durum
+               FROM tamir_kayitlari AS t
+               INNER JOIN musteri_cihazlari AS c ON c.cihaz_id = t.cihaz_id
+               INNER JOIN tamir_durumlari AS d ON d.tamir_durum_id = t.tamir_durum_id
+               WHERE t.tamir_id = ?""",
+            (tamir_id,))
+        if not kayitlar:
+            return False
+        kayit = kayitlar[0]
+
+        durumlar = self.db.sorgula(
+            "SELECT tamir_durum_id FROM tamir_durumlari WHERE ad = ?",
+            (yeni_durum,))
+        if not durumlar:
+            return False
+        yeni_durum_id = durumlar[0]["tamir_durum_id"]
+
+        if kayit["mevcut_durum"] in ("Teslim Edildi", "İptal") or kayit["mevcut_durum"] == yeni_durum:
+            return False
+
+        try:
+            self.db.calistir(
+                "UPDATE tamir_kayitlari SET tamir_durum_id = ? WHERE tamir_id = ?",
+                (yeni_durum_id, tamir_id))
+            self.db.calistir(
+                "INSERT INTO tamir_durum_gecmisi(tamir_id, tamir_durum_id, aciklama) VALUES (?, ?, ?)",
+                (tamir_id, yeni_durum_id, f"Durum güncellendi: {yeni_durum}"))
+
+            if yeni_durum == "Teslim Edildi":
+                self.db.calistir(
+                    "UPDATE tamir_kayitlari SET teslim_tarihi = SYSDATETIME() WHERE tamir_id = ?",
+                    (tamir_id,))
+                if kayit["fatura_id"] is None:
+                    parcalar = self.db.sorgula(
+                        "SELECT urun_id, miktar, birim_fiyat FROM tamir_parcalari WHERE tamir_id = ?",
+                        (tamir_id,))
+                    iscilik = float(kayit["iscilik_ucreti"])
+                    if iscilik > 0 or parcalar:
+                        fatura_no = self.faturaservisi.fatura_no_uret("TMR")
+                        fatura_id = self.db.sorgula(
+                            "INSERT INTO faturalar(fatura_no, fatura_tur_id, musteri_id) "
+                            "OUTPUT INSERTED.fatura_id "
+                            "VALUES (?, (SELECT fatura_tur_id FROM fatura_turleri WHERE kod = 'TAMIR'), ?)",
+                            (fatura_no, kayit["musteri_id"]))[0]["fatura_id"]
+                        if iscilik > 0:
+                            aciklama = f"İşçilik - {kayit['ariza']}"[:200]
+                            self.db.calistir(
+                                "INSERT INTO fatura_satirlari(fatura_id, urun_id, aciklama, miktar, birim_fiyat) "
+                                "VALUES (?, NULL, ?, 1, ?)",
+                                (fatura_id, aciklama, iscilik))
+                        for parca in parcalar:
+                            self.db.calistir(
+                                "INSERT INTO fatura_satirlari(fatura_id, urun_id, miktar, birim_fiyat) "
+                                "VALUES (?, ?, ?, ?)",
+                                (fatura_id, parca["urun_id"], parca["miktar"], parca["birim_fiyat"]))
+                        self.db.calistir(
+                            "UPDATE tamir_kayitlari SET fatura_id = ? WHERE tamir_id = ?",
+                            (fatura_id, tamir_id))
+
+            elif yeni_durum == "İptal":
+                parcalar = self.db.sorgula(
+                    "SELECT urun_id, miktar FROM tamir_parcalari WHERE tamir_id = ?",
+                    (tamir_id,))
+                for parca in parcalar:
+                    self.db.calistir(
+                        "INSERT INTO stok_hareketleri(urun_id, hareket_tur_id, miktar, aciklama, tamir_id) "
+                        "VALUES (?, (SELECT hareket_tur_id FROM hareket_turleri WHERE kod = 'DUZELTME_ARTI'), ?, ?, ?)",
+                        (parca["urun_id"], parca["miktar"], "Tamir iptal edildi - stok iadesi", tamir_id))
+
+            self.db.onayla()
+            return True
+        except Exception as e:
+            self.db.geri_al()
+            raise RuntimeError(f"tamir durumu guncellenemedi hata: {e}")
 
     def durum_listele(self):
-        # SELECT ad FROM tamir_durumlari ORDER BY tamir_durum_id
-        # Doner: list[str]  ->  [s["ad"] for s in satirlar]
-        raise NotImplementedError
+        satirlar = self.db.sorgula("SELECT ad FROM tamir_durumlari ORDER BY tamir_durum_id")
+        return [s["ad"] for s in satirlar]
