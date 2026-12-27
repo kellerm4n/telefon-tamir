@@ -3,7 +3,7 @@ from PyQt6.QtWidgets import (
     QPushButton, QTableWidget, QTableWidgetItem, QHeaderView, QLabel, QSpinBox,
     QDoubleSpinBox, QListWidget, QListWidgetItem, QFrame
 )
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import Qt, QTimer
 from ui.yardimcilar import hata_goster, onay_sor, alan_izgarasi, Pencere
 from ui.yardimcilar import para_formatla, kar_orani, kar_metni, kar_rengi
 from ui.tema import Rozet, SEVIYE, stok_seviyesi
@@ -254,6 +254,7 @@ class UrunlerEkrani(QWidget):
             return True
         except Exception as e:
             hata_goster(self,str(e))
+            QTimer.singleShot(0, self.tabloyu_doldur)   # kutu eski degerine donsun
 
     def stok_rengini_ayarla(self, kutu):
         kutu.setProperty("durum", stok_seviyesi(kutu.value(), kutu.property("min_stok")))

@@ -21,6 +21,8 @@ class Veritabani:
         self.baglanti.close()
         self.baglanti=None
 
+    # --veritabani korumasi: sql ve degerler ayri gidiyor, degerleri ? yerine pyodbc koyuyor
+    # sql metnine f-string veya + ile kullanici degeri eklemiyoruz
     def sorgula(self, sql, parametreler=()):
         kayit=[]
         if parametreler==None:
