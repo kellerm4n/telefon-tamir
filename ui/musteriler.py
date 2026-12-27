@@ -3,7 +3,6 @@ from PyQt6.QtWidgets import (
     QHeaderView, QPushButton, QLineEdit, QLabel, QDoubleSpinBox
 )
 from PyQt6.QtCore import Qt
-from core.sahte_veri import musteri_listele, musteri_ekle, musteri_guncelle
 from ui.yardimcilar import para_formatla, hata_goster, alan_izgarasi, Pencere
 from core.musteri import MusteriServisi
 

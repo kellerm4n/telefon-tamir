@@ -8,7 +8,20 @@ class SatisServisi:
         self.musteri_servisi=MusteriServisi(db)
         self.urun_servisi=UrunServisi(self.db)
         self.faturaservisi=FaturaServisi(self.db)
+    def _pesin_musteri_id(self):
+        satirlar=self.db.sorgula("select musteri_id from musteriler where ad_soyad=?",("Peşin Müşteri",))
+        if satirlar:
+            return satirlar[0]["musteri_id"]
+        return self.db.sorgula("INSERT INTO musteriler(ad_soyad) OUTPUT INSERTED.musteri_id VALUES(?)",("Peşin Müşteri",))[0]["musteri_id"]
+
     def satisi_tamamla(self, musteri_id, satirlar, odeme_yontemi, odenen, vade_tarihi=None):
+        toplam=round(sum(s["miktar"]*s["birim_fiyat"] for s in satirlar),2)
+        if not satirlar or any(s["miktar"]<=0 or s["birim_fiyat"]<0 for s in satirlar):
+            raise RuntimeError("sepet hatali")
+        if odenen<0 or odenen>toplam+0.005:
+            raise RuntimeError("odenen tutar toplami asamaz")
+        if musteri_id==-1 and odenen<toplam-0.005:
+            raise RuntimeError("kayitsiz musteriye veresiye satis olmaz")
         sayac = {}
         for satir in satirlar:
             urun_id = satir["urun_id"]
@@ -19,6 +32,8 @@ class SatisServisi:
         try:
             if vade_tarihi:
                 vade_tarihi = vade_tarihi.toPyDate()
+            if musteri_id==-1:
+                musteri_id=self._pesin_musteri_id()
             fatura_no = self.faturaservisi.fatura_no_uret("SAT")
             fatura_id = self.db.sorgula(
                 "INSERT INTO faturalar (fatura_no, fatura_tur_id, musteri_id, vade_tarihi) "

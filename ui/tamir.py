@@ -58,6 +58,9 @@ class TamirEkrani(QWidget):
         parca_butonu = QPushButton("Parça Ekle")
         parca_butonu.clicked.connect(self.parca_ekle_tiklandi)
         alt_satir.addWidget(parca_butonu)
+        cikar_butonu = QPushButton("Parça Çıkar")
+        cikar_butonu.clicked.connect(self.parca_cikar_tiklandi)
+        alt_satir.addWidget(cikar_butonu)
         alt_satir.addStretch()
 
         ana_duzen = QVBoxLayout()
@@ -123,6 +126,26 @@ class TamirEkrani(QWidget):
         except Exception as e:
             hata_goster(self, str(e))
         self.tabloyu_doldur()
+
+    def parca_cikar_tiklandi(self):
+        satir = self.tablo.currentRow()
+        if satir < 0:
+            hata_goster(self, "Lütfen bir tamir kaydı seçin.")
+            return
+        tamir_id = self.kayitlar[satir]["tamir_id"]
+        parca = QComboBox()
+        for p in self.servis.parca_listele(tamir_id):
+            parca.addItem(f"{p['ad']} ({p['miktar']} adet)", p["urun_id"])
+        if parca.count() == 0:
+            hata_goster(self, "Bu kayıtta parça yok.")
+            return
+        if not form_penceresi(self, "Parça Çıkar", [("Parça", parca)]):
+            return
+        try:
+            if not self.servis.parca_cikar(tamir_id, parca.currentData()):
+                hata_goster(self, "Parça çıkarılamadı (kayıt kapanmış olabilir).")
+        except Exception as e:
+            hata_goster(self, str(e))
 
     def parca_ekle_tiklandi(self):
         satir = self.tablo.currentRow()

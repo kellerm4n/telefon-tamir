@@ -112,6 +112,7 @@ class SatisEkrani(QWidget):
         for u in self.satis_servisi.urun_servisi.listele():
             self.urun_kutusu.addItem(f"{u['ad']} - {para_formatla(u['satis_fiyati'])}", u)
         self.musteri_kutusu.clear()
+        self.musteri_kutusu.addItem("Peşin (kayıtsız)", -1)
         for m in self.satis_servisi.musteri_servisi.listele():
             self.musteri_kutusu.addItem(m["ad_soyad"], m["musteri_id"])
         self.musteri_kutusu.setCurrentIndex(max(self.musteri_kutusu.findData(secili_musteri),0))

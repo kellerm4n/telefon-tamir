@@ -6,6 +6,8 @@ class UrunServisi:
         self.db = db
 
     def listele(self, arama_metni="", kategori="Tumu"):
+            # --veritabani korumasi: %, _ ve [ LIKE icinde joker sayiliyor, duz harf yapiyoruz
+            arama_metni=arama_metni.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_").replace("[", "\\[")
             if kategori == "Tumu":
                 urunler = self.db.sorgula("""SELECT u.urun_id, u.sku, u.ad, k.ad AS kategori, m.ad AS marka,
                                     ud.ad AS urun_durumu, u.model_id, u.imei, u.min_stok,
@@ -15,7 +17,7 @@ class UrunServisi:
                                 INNER JOIN kategoriler AS k ON k.kategori_id = u.kategori_id
                                 INNER JOIN markalar AS m ON m.marka_id = u.marka_id
                                 INNER JOIN urun_durumlari AS ud ON ud.urun_durum_id = u.urun_durum_id
-                                WHERE u.aktif = 1 AND u.ad LIKE ?""", (f"%{arama_metni}%",))
+                                WHERE u.aktif = 1 AND u.ad LIKE ? ESCAPE '\\'""", (f"%{arama_metni}%",))
             else:
                 urunler = self.db.sorgula("""SELECT u.urun_id, u.sku, u.ad, k.ad AS kategori, m.ad AS marka,
                                     ud.ad AS urun_durumu, u.model_id, u.imei, u.min_stok,
@@ -25,7 +27,7 @@ class UrunServisi:
                                 INNER JOIN kategoriler AS k ON k.kategori_id = u.kategori_id
                                 INNER JOIN markalar AS m ON m.marka_id = u.marka_id
                                 INNER JOIN urun_durumlari AS ud ON ud.urun_durum_id = u.urun_durum_id
-                                WHERE u.aktif = 1 AND u.ad LIKE ?""" + " AND k.ad = ?", (f"%{arama_metni}%", kategori))
+                                WHERE u.aktif = 1 AND u.ad LIKE ? ESCAPE '\\'""" + " AND k.ad = ?", (f"%{arama_metni}%", kategori))
 
             for urun in urunler:
                 urun["satis_fiyati"] = float(urun["satis_fiyati"])
@@ -72,13 +74,15 @@ class UrunServisi:
     def stok_ayarla(self, urun_id, yeni_stok):
         try:
             stok=self._stok_getir(urun_id)
+            if yeni_stok<0 or (yeni_stok>1 and self._imei_var_mi(urun_id)):
+                raise ValueError("imei olan telefonun stogu en fazla 1 olabilir")
             yeni_stok_hesapla=yeni_stok - stok
             if  yeni_stok_hesapla>0:
-                self.db.calistir("INSERT INTO stok_hareketleri(urun_id,hareket_tur_id,miktar,aciklama) values(?,?,?,?)",(urun_id,4,abs(yeni_stok_hesapla),'duzeltme'))
+                self.db.calistir("INSERT INTO stok_hareketleri(urun_id,hareket_tur_id,miktar,aciklama) values(?,?,?,?)",(urun_id,self._hareket_id("DUZELTME_ARTI"),abs(yeni_stok_hesapla),'duzeltme'))
                 self.db.onayla()
                 return True
             elif yeni_stok_hesapla<0:
-                self.db.calistir("INSERT INTO stok_hareketleri(urun_id,hareket_tur_id,miktar,aciklama) values(?,?,?,?)",(urun_id,5,abs(yeni_stok_hesapla),'duzeltme'))
+                self.db.calistir("INSERT INTO stok_hareketleri(urun_id,hareket_tur_id,miktar,aciklama) values(?,?,?,?)",(urun_id,self._hareket_id("DUZELTME_EKSI"),abs(yeni_stok_hesapla),'duzeltme'))
                 self.db.onayla()
                 return True
             elif yeni_stok_hesapla==0:
@@ -88,11 +92,19 @@ class UrunServisi:
             raise RuntimeError(f"stok ayarlanamadı: {e}")
         raise NotImplementedError
 
+    def _hareket_id(self, kod):
+        return self.db.sorgula("select hareket_tur_id as id from hareket_turleri where kod=?",(kod,))[0]["id"]
+
+    def _imei_var_mi(self, urun_id):
+        satirlar=self.db.sorgula("select imei from urunler where urun_id=?",(urun_id,))
+        return bool(satirlar and satirlar[0]["imei"])
+
     def _stok_getir(self, urun_id):
         stok=self.db.sorgula("select dbo.fn_stok(?) as stok",(urun_id,))
         return stok[0]['stok']
 
     def _id_bul(self, tablo, ad):
+        # --veritabani korumasi: tablo adi ? ile verilemiyor, o yuzden sadece bu uc tabloya izin var
         if tablo == "kategoriler":
             sql="select kategori_id as id from kategoriler where ad=?"
         elif tablo == "markalar":

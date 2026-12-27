@@ -1,5 +1,6 @@
 from core.veritabani import Veritabani
 from core.fatura import FaturaServisi
+from core.urun import UrunServisi
 
 class AlimServisi:
     def __init__(self, db: Veritabani):
@@ -22,6 +23,11 @@ class AlimServisi:
             raise RuntimeError(f"tedarikci eklenemedi hata : {e}")
 
     def alim_kaydet(self, tedarikci_id, urun_id, miktar, birim_fiyat, odenen=0, odeme_yontemi=None, vade_tarihi=None):
+        if miktar<=0 or birim_fiyat<=0 or odenen<0 or odenen>round(miktar*birim_fiyat,2):
+            raise RuntimeError("miktar, fiyat veya odenen tutar hatali")
+        urun_servisi=UrunServisi(self.db)
+        if urun_servisi._imei_var_mi(urun_id) and urun_servisi._stok_getir(urun_id)+miktar>1:
+            raise RuntimeError("imei olan telefondan sadece 1 tane olabilir")
         try:
             if vade_tarihi:                             # tarih geldiyse
                 vade_tarihi = vade_tarihi.toPyDate()
