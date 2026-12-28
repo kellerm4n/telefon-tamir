@@ -73,7 +73,7 @@ class FinansEkrani(QWidget):
 
         self.grafik.veri_ver([
             ("Toplam Gelir", ozet["gelir"], "VURGU"),
-            ("Toplam Gider", ozet["gider"], "uyari"),
+            ("Toplam Gider", ozet["gider"], "SOLUK"),
             (f"Net {ad}", fark, "olumsuz" if fark < 0 else "olumlu"),
         ])
 

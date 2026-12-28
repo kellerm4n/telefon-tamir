@@ -40,4 +40,3 @@ class FinansServisi:
 
     def odeme_yontemi_listele(self):
         return [s['ad'] for s in self.db.sorgula("select odeme_yontem_id,ad from odeme_yontemleri order by odeme_yontem_id asc")]
-        raise NotImplementedError

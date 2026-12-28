@@ -1,3 +1,4 @@
+from ui.genel_bakis import GenelBakisEkrani
 from ui.urunler import UrunlerEkrani
 from ui.finans import FinansEkrani
 from ui.tamir import TamirEkrani
@@ -6,8 +7,8 @@ from ui.satis import SatisEkrani
 from ui.musteriler import MusterilerEkrani
 from PyQt6.QtCore import QDate, QLocale, QPointF, QSize
 from PyQt6.QtWidgets import (QMainWindow, QTabWidget, QWidget, QVBoxLayout,
-                             QHBoxLayout, QLabel, QFrame,
-                             QListWidget, QPushButton)
+                             QHBoxLayout, QLabel, QLineEdit,
+                             QListWidget, QListWidgetItem, QPushButton)
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QKeySequence, QShortcut
 from ui.tema import koyu_mu, logo_simgesi, menu_simgesi, tema_degistir, telefon_logosu
@@ -15,6 +16,7 @@ from ui.stok import StokEkrani
 from ui.animasyon import durdur, sayfa_gecisi, tema_gecisi
 from ui.borclar import BorclarEkrani
 from ui.cerceve import Surukle, UstAlan, tutamaclar_kur, tutamaclari_yerlestir
+from ui.yardimcilar import Pencere
 from core.alim import AlimServisi
 from core.urun import UrunServisi
 from core.satis import SatisServisi
@@ -26,7 +28,7 @@ class AnaPencere(QMainWindow):
     def __init__(self,db):
         super().__init__()
         self.gecis = None  # suren animasyon
-        self.setWindowTitle("Telefon Dükkanı")  # gorev cubugunda gorunur
+        self.setWindowTitle("Işık İletişim — Teknik Servis ve Stok Yönetimi")  # gorev cubugunda gorunur
         self.setWindowFlags(Qt.WindowType.Window | Qt.WindowType.FramelessWindowHint
                             | Qt.WindowType.WindowMinMaxButtonsHint)
         self.setWindowIcon(logo_simgesi())
@@ -39,6 +41,8 @@ class AnaPencere(QMainWindow):
         self.urun_servisi = UrunServisi(db)
         self.satis_servisi=SatisServisi(db)
         self.finans_servisi=FinansServisi(db)
+        self.db = db
+        self.sekmeler.addTab(GenelBakisEkrani(db, self.sayfaya_gec), "Genel Bakis")
         self.sekmeler.addTab(UrunlerEkrani(db), "Urunler")
         self.sekmeler.addTab(SatisEkrani(db), "Satis")
         self.sekmeler.addTab(AlimEkrani(db), "Alim")
@@ -59,13 +63,13 @@ class AnaPencere(QMainWindow):
 
     def basliklari_ekle(self):
         """Kendi basligi olmayan ekranlara sayfa basligi koyar."""
-        adlar = {1: "Satış", 2: "Alım", 3: "Stok", 4: "Tamir", 6: "Finans", 7: "Borçlar"}
+        adlar = {2: "Satış", 3: "Alım", 4: "Stok", 5: "Tamir", 7: "Finans", 8: "Borçlar"}
         for i, ad in adlar.items():
             self.sekmeler.widget(i).layout().insertWidget(0, QLabel(ad, objectName="baslik"))
 
     def kenar_menu_kur(self):
         """Sekme cubugunu gizleyip ayni sekmeleri yan menuden yonetir."""
-        adlar = ["Ürünler", "Satış", "Alım", "Stok", "Tamir", "Müşteriler", "Finans", "Borçlar"]
+        adlar = ["Genel Bakış", "Ürünler", "Satış", "Alım", "Stok", "Tamir", "Müşteriler", "Finans", "Borçlar"]
         self.menu = QListWidget(objectName="menu")
         self.menu.addItems(adlar)
         for i in range(self.menu.count()):
@@ -87,10 +91,10 @@ class AnaPencere(QMainWindow):
         marka_satiri = QHBoxLayout()
         marka_satiri.setSpacing(8)
         marka_satiri.addWidget(logo)
-        marka_satiri.addWidget(QLabel("Telefon Dükkanı", objectName="marka"))
+        marka_satiri.addWidget(QLabel("Işık İletişim", objectName="marka"))
         marka_satiri.addStretch()
         duzen.addLayout(marka_satiri)
-        duzen.addWidget(QLabel("Stok ve teknik servis", objectName="soluk"))
+        duzen.addWidget(QLabel("Teknik Servis · Satış · Stok", objectName="soluk"))
         duzen.addSpacing(20)
         duzen.addWidget(self.menu)
         self.tema_dugmesi = QPushButton()
@@ -98,7 +102,12 @@ class AnaPencere(QMainWindow):
         self.tema_dugmesi_yaz()
         duzen.addWidget(self.tema_dugmesi)
         QShortcut(QKeySequence("F11"), self, self.tam_ekran_degistir)
+        QShortcut(QKeySequence("Ctrl+K"), self, self.hizli_arama_ac)
         duzen.addSpacing(8)
+        duzen.addWidget(QLabel("Ctrl+K  Hızlı git", objectName="soluk"))
+        durum_lbl = QLabel("● SQL Server bağlı", objectName="soluk")
+        durum_lbl.setStyleSheet("color: #6CC49B; font-size: 8.5pt;")
+        duzen.addWidget(durum_lbl)
         tarih = QLocale(QLocale.Language.Turkish).toString(QDate.currentDate(), "d MMMM yyyy")
         duzen.addWidget(QLabel(tarih, objectName="soluk"))
 
@@ -155,6 +164,42 @@ class AnaPencere(QMainWindow):
                 ekran.tema_yenile()
         if self.isVisible():
             self.gecis = tema_gecisi(govde, eski, merkez)
+
+    def hizli_arama_ac(self):
+        """Ctrl+K ile ekranlar, urunler ve musteriler arasinda hizli gecis."""
+        d = Pencere(self, "Hızlı Git (Ctrl+K)", onay="Git", genislik=460)
+        arama = QLineEdit()
+        arama.setPlaceholderText("Sayfa, ürün, SKU veya müşteri adı yazın...")
+        liste = QListWidget()
+        liste.setMinimumHeight(240)
+        d.govde.addWidget(arama)
+        d.govde.addWidget(liste)
+
+        kayitlar = []
+        sayfalar = ["Genel Bakış", "Ürünler", "Satış", "Alım", "Stok", "Tamir", "Müşteriler", "Finans", "Borçlar"]
+        for i, ad in enumerate(sayfalar):
+            kayitlar.append((f"Sayfa · {ad}", i))
+        for u in self.urun_servisi.listele():
+            kayitlar.append((f"Ürün · {u['ad']} ({u['sku']}) — {u['stok']} adet", 1))
+        for m in self.musteri_servisi.listele():
+            kayitlar.append((f"Müşteri · {m['ad_soyad']}", 6))
+
+        def doldur(metin=""):
+            liste.clear()
+            q = metin.strip().casefold()
+            for etiket, sekme in kayitlar:
+                if not q or q in etiket.casefold():
+                    oge = QListWidgetItem(etiket, liste)
+                    oge.setData(Qt.ItemDataRole.UserRole, sekme)
+            if liste.count() > 0:
+                liste.setCurrentRow(0)
+
+        arama.textChanged.connect(doldur)
+        liste.itemDoubleClicked.connect(lambda *_: d.accept())
+        doldur()
+        arama.setFocus()
+        if d.exec() and liste.currentItem():
+            self.sayfaya_gec(liste.currentItem().data(Qt.ItemDataRole.UserRole))
 
     def sekme_degisti(self, i):
         ekran = self.sekmeler.widget(i)

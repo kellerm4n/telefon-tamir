@@ -10,29 +10,29 @@ from PyQt6.QtWidgets import (QAbstractItemView, QCalendarWidget, QComboBox, QDat
 
 TEMALAR = {
     "acik": dict(
-        SEC="#F0F1F3", SEC_USTU="#E6E8EB", SEC_KENAR="#D2D5DA", SEC_AKTIF="#3F454D",
-        VURGU="#0C6B5D", VURGU_USTU="#095348", VURGU_YAZI="#FFFFFF",
-        ZEMIN="#F5F6F7", YUZEY="#FFFFFF", YAZI="#111C21", CIZGI="#E3E7EA",
-        SOLUK="#5B6E76", SEKME="#526469", SEKME_USTU="#E2EAEB", KENARLIK="#C9D2D6",
-        DUGME_USTU="#F0F7F6", DUGME_BASILI="#D9ECEA", ALTERNATIF="#FAFBFB", IZGARA="#E6ECEE",
-        BASLIK="#E3EBEC", BASLIK_YAZI="#3A4D52", MENU_YAZI="#43555C", MENU_USTU="#F1F4F5",
-        SECILI="#E4F1EE", IPUCU="#7A8C91", PASIF="#9AA8AC",
-        TEHLIKE="#B42318", TEHLIKE_KENAR="#E5B4AF", TEHLIKE_ZEMIN="#FDF0EF",
-        olumlu="#067647", uyari="#B54708", olumsuz="#B42318",
-        dusuk_zemin="#FDE8E7", dusuk_yazi="#912018", stok_zemin="#B42318",
-        olumlu_zemin="#DCF5E7", uyari_zemin="#FDEFD6", olumsuz_zemin="#FDE4E2"),
+        SEC="#EDF1F5", SEC_USTU="#E2E8F0", SEC_KENAR="#CBD5E1", SEC_AKTIF="#1E293B",
+        VURGU="#163A5F", VURGU_USTU="#102B47", VURGU_YAZI="#FFFFFF",
+        ZEMIN="#F4F6F9", YUZEY="#FFFFFF", YAZI="#0F172A", CIZGI="#E2E8F0",
+        SOLUK="#526071", SEKME="#526071", SEKME_USTU="#E6ECF2", KENARLIK="#CBD5E1",
+        DUGME_USTU="#F1F5F9", DUGME_BASILI="#E2E8F0", ALTERNATIF="#F8FAFC", IZGARA="#EBF0F5",
+        BASLIK="#E6ECF2", BASLIK_YAZI="#243447", MENU_YAZI="#334155", MENU_USTU="#EDF1F5",
+        SECILI="#EBF1F8", IPUCU="#7B8A9C", PASIF="#94A3B8",
+        TEHLIKE="#B42318", TEHLIKE_KENAR="#E5B4B0", TEHLIKE_ZEMIN="#FDF1F0",
+        olumlu="#0E6F4E", uyari="#9A5B06", olumsuz="#B42318",
+        dusuk_zemin="#FDECEC", dusuk_yazi="#8A1C13", stok_zemin="#B42318",
+        olumlu_zemin="#E6F4EE", uyari_zemin="#FBF0DE", olumsuz_zemin="#FDECEC"),
     "koyu": dict(
-        SEC="#22262B", SEC_USTU="#2B3036", SEC_KENAR="#3D434B", SEC_AKTIF="#59616B",
-        VURGU="#3CC4B0", VURGU_USTU="#62D4C3", VURGU_YAZI="#06231F",
-        ZEMIN="#0E1214", YUZEY="#161C1F", YAZI="#E4ECEE", CIZGI="#252E32",
-        SOLUK="#96A8AF", SEKME="#96A8AF", SEKME_USTU="#243036", KENARLIK="#38454A",
-        DUGME_USTU="#223234", DUGME_BASILI="#1C3F3C", ALTERNATIF="#192023", IZGARA="#2C383E",
-        BASLIK="#232E33", BASLIK_YAZI="#B6C6CC", MENU_YAZI="#B6C6CC", MENU_USTU="#232E33",
-        SECILI="#15332F", IPUCU="#81949B", PASIF="#5C6C73",
-        TEHLIKE="#FF8A80", TEHLIKE_KENAR="#6E3532", TEHLIKE_ZEMIN="#3A2121",
-        olumlu="#5FD39A", uyari="#F5B45C", olumsuz="#FF8A80",
-        dusuk_zemin="#3F2220", dusuk_yazi="#FFB4AB", stok_zemin="#9B2C24",
-        olumlu_zemin="#153528", uyari_zemin="#3D2E14", olumsuz_zemin="#421F1D"),
+        SEC="#1C2430", SEC_USTU="#242E3D", SEC_KENAR="#334155", SEC_AKTIF="#5B9BD5",
+        VURGU="#5B9BD5", VURGU_USTU="#7CB0E0", VURGU_YAZI="#08121E",
+        ZEMIN="#0D1117", YUZEY="#151B23", YAZI="#E6ECF2", CIZGI="#242E3D",
+        SOLUK="#8FA0B2", SEKME="#8FA0B2", SEKME_USTU="#1E2733", KENARLIK="#334155",
+        DUGME_USTU="#1C2530", DUGME_BASILI="#263242", ALTERNATIF="#181F28", IZGARA="#212B38",
+        BASLIK="#1D2633", BASLIK_YAZI="#C2CFDC", MENU_YAZI="#C2CFDC", MENU_USTU="#1D2633",
+        SECILI="#1A2C42", IPUCU="#6B7C8F", PASIF="#4A5868",
+        TEHLIKE="#F28B82", TEHLIKE_KENAR="#6B3532", TEHLIKE_ZEMIN="#361E1D",
+        olumlu="#5BC496", uyari="#E8B05C", olumsuz="#F28B82",
+        dusuk_zemin="#3B1E1D", dusuk_yazi="#F7BAB5", stok_zemin="#9E2A22",
+        olumlu_zemin="#143125", uyari_zemin="#382A14", olumsuz_zemin="#3B1E1D"),
 }
 _aktif = "acik"
 
@@ -47,8 +47,9 @@ def koyu_mu():
 
 
 # Yan menu iki temada da koyu kalir.
-KENAR = dict(zemin="#0F1A1D", cizgi="#223136", yazi="#E8F0F1", soluk="#7F959B",
-             menu="#A9BCC1", ustu="#172529", secili="#1B3A36", vurgu="#5FD3BF")
+KENAR = dict(zemin="#0F2137", cizgi="#1E3654", yazi="#F1F5F9", soluk="#8DA2B9",
+             menu="#C7D5E4", ustu="#17304E", secili="#1E4B7A", secili_yazi="#FFFFFF",
+             vurgu="#68A4DF")
 
 
 def _oklar(renk_kodu):
@@ -77,7 +78,7 @@ def qss_uret(r):
 QTabWidget::pane {{ border: none; }}
 
 QPushButton {{ background: {r["YUZEY"]}; color: {r["YAZI"]}; border: 1px solid {r["KENARLIK"]};
-    border-radius: 8px; padding: 8px 18px; min-height: 20px; font-weight: 600; }}
+    border-radius: 6px; padding: 7px 16px; min-height: 20px; font-weight: 600; }}
 QPushButton:hover {{ border-color: {r["VURGU"]}; background: {r["DUGME_USTU"]}; }}
 QPushButton:pressed {{ background: {r["DUGME_BASILI"]}; }}
 QPushButton:focus {{ border: 2px solid {r["VURGU"]}; }}
@@ -88,37 +89,40 @@ QPushButton[tur="tehlike"] {{ color: {r["TEHLIKE"]}; border-color: {r["TEHLIKE_K
 QPushButton[tur="tehlike"]:hover {{ background: {r["TEHLIKE_ZEMIN"]}; border-color: {r["TEHLIKE"]}; }}
 
 QLineEdit {{ background: {r["YUZEY"]}; border: 1px solid {r["KENARLIK"]};
-    border-radius: 6px; padding: 7px 10px; }}
+    border-radius: 6px; padding: 6px 10px; }}
 QLineEdit:focus {{ border: 2px solid {r["VURGU"]}; }}
 QComboBox, QSpinBox, QDoubleSpinBox, QDateEdit {{ min-height: 34px; }}
 
 QTableWidget {{ background: {r["YUZEY"]}; alternate-background-color: {r["ALTERNATIF"]};
-    border: 1px solid {r["CIZGI"]}; border-radius: 10px; padding: 4px;
+    border: 1px solid {r["CIZGI"]}; border-radius: 8px; padding: 0;
     selection-background-color: {r["SECILI"]}; selection-color: {r["YAZI"]}; }}
-QHeaderView::section {{ background: {r["YUZEY"]}; color: {r["SOLUK"]}; border: none;
-    border-bottom: 1px solid {r["CIZGI"]}; padding: 12px 10px; font-weight: 600; }}
-QTableWidget QSpinBox {{ min-height: 28px; }}
-QTableWidget QPushButton {{ padding: 0; min-height: 26px; }}
+QTableWidget::item {{ border-bottom: 1px solid {r["IZGARA"]}; padding: 0 6px; }}
+QTableWidget::item:selected {{ background: {r["SECILI"]}; color: {r["YAZI"]}; }}
+QHeaderView::section {{ background: {r["ALTERNATIF"]}; color: {r["SOLUK"]}; border: none;
+    border-bottom: 1px solid {r["KENARLIK"]}; padding: 10px 10px; font-weight: 600;
+    font-size: 9pt; }}
+QTableWidget QSpinBox {{ min-height: 26px; border-radius: 4px; padding: 0 4px; font-weight: 700; }}
+QTableWidget QPushButton {{ padding: 0; min-height: 26px; border-radius: 4px; }}
 
 QFrame#kenar {{ background: {k["zemin"]}; border-right: 1px solid {k["cizgi"]}; }}
 QFrame#kenar QLabel {{ color: {k["soluk"]}; background: transparent; }}
-QFrame#kenar QLabel#marka {{ color: {k["yazi"]}; font-size: 14pt; font-weight: 700; }}
+QFrame#kenar QLabel#marka {{ color: {k["yazi"]}; font-size: 13pt; font-weight: 700; letter-spacing: -0.2px; }}
 QListWidget#menu {{ background: transparent; border: none; outline: 0; }}
-QListWidget#menu::item {{ padding: 0 12px; margin: 2px 0; border-radius: 8px; color: {k["menu"]}; }}
+QListWidget#menu::item {{ padding: 0 12px; margin: 2px 0; border-radius: 6px; color: {k["menu"]}; }}
 QListWidget#menu::item:hover {{ background: {k["ustu"]}; color: {k["yazi"]}; }}
-QListWidget#menu::item:selected {{ background: {k["vurgu"]}; color: #06231F; font-weight: 700; }}
-QFrame#kenar QPushButton {{ background: transparent; color: {k["menu"]}; border: 1px solid {k["cizgi"]}; }}
+QListWidget#menu::item:selected {{ background: {k["secili"]}; color: {k["secili_yazi"]}; font-weight: 700; }}
+QFrame#kenar QPushButton {{ background: transparent; color: {k["menu"]}; border: 1px solid {k["cizgi"]}; border-radius: 6px; }}
 QFrame#kenar QPushButton:hover {{ background: {k["ustu"]}; color: {k["yazi"]}; }}
 QFrame#kenar QPushButton:focus {{ border-color: {k["vurgu"]}; }}
 
-QLabel#baslik {{ font-size: 20pt; font-weight: 700; }}
-QLabel#bolum {{ font-size: 12pt; font-weight: 700; }}
-QLabel#soluk, QLabel#kartAd, QLabel#alanAd {{ color: {r["SOLUK"]}; }}
-QFrame#kart {{ background: {r["YUZEY"]}; border: 1px solid {r["CIZGI"]}; border-radius: 12px; }}
+QLabel#baslik {{ font-size: 19pt; font-weight: 700; letter-spacing: -0.3px; }}
+QLabel#bolum {{ font-size: 11pt; font-weight: 700; }}
+QLabel#soluk, QLabel#kartAd, QLabel#alanAd {{ color: {r["SOLUK"]}; font-size: 9.5pt; }}
+QFrame#kart {{ background: {r["YUZEY"]}; border: 1px solid {r["CIZGI"]}; border-radius: 8px; }}
 QFrame#kart QLabel {{ background: transparent; }}
-QLabel#kartDeger {{ font-size: 20pt; font-weight: 700; }}
+QLabel#kartDeger {{ font-size: 19pt; font-weight: 700; }}
 QLabel#bosMesaj {{ color: {r["SOLUK"]}; background: transparent; }}
-QLabel#toplam {{ font-size: 16pt; font-weight: 700; }}
+QLabel#toplam {{ font-size: 15pt; font-weight: 700; }}
 QPushButton#pencereDugme, QPushButton#kapatDugme {{ background: transparent; color: {r["SOLUK"]};
     border: none; border-radius: 0; padding: 0; min-height: 0; font-size: 12pt; font-weight: 400; }}
 QPushButton#pencereDugme:hover {{ background: {r["SEKME_USTU"]}; color: {r["YAZI"]}; }}
@@ -138,7 +142,7 @@ QSpinBox::down-button, QDoubleSpinBox::down-button {{ subcontrol-origin: border;
     width: 26px; border: none; }}
 QSpinBox::up-arrow, QDoubleSpinBox::up-arrow {{ image: url({ok["yukari"]}); width: 10px; height: 10px; }}
 QSpinBox::down-arrow, QDoubleSpinBox::down-arrow {{ image: url({ok["asagi"]}); width: 10px; height: 10px; }}
-QTableWidget QSpinBox {{ padding: 0; font-weight: 700; }}
+QTableWidget QSpinBox {{ padding: 0 4px; font-weight: 700; border-radius: 4px; }}
 QSpinBox[durum="uyari"] {{ color: {r["uyari"]}; }}
 QSpinBox[durum="olumsuz"] {{ color: {r["olumsuz"]}; }}
 
@@ -158,8 +162,8 @@ QScrollBar:vertical {{ background: transparent; width: 10px; }}
 QScrollBar::handle:vertical {{ background: {r["KENARLIK"]}; border-radius: 4px; min-height: 32px; }}
 QScrollBar::add-line, QScrollBar::sub-line {{ width: 0; height: 0; }}
 
-QFrame#pencere {{ background: {r["YUZEY"]}; border: 1px solid {r["KENARLIK"]}; border-radius: 12px; }}
-QLabel#pencereBaslik {{ font-size: 15pt; font-weight: 700; }}
+QFrame#pencere {{ background: {r["YUZEY"]}; border: 1px solid {r["KENARLIK"]}; border-radius: 8px; }}
+QLabel#pencereBaslik {{ font-size: 14pt; font-weight: 700; }}
 
 QCalendarWidget QWidget#qt_calendar_navigationbar {{ background: {r["YUZEY"]};
     border-bottom: 1px solid {r["CIZGI"]}; min-height: 44px; }}
@@ -172,17 +176,17 @@ QCalendarWidget QToolButton#qt_calendar_nextmonth {{ qproperty-icon: url({ok["sa
 QCalendarWidget QAbstractItemView {{ background: {r["YUZEY"]}; color: {r["YAZI"]}; border: none; outline: 0;
     selection-background-color: {r["VURGU"]}; selection-color: {r["VURGU_YAZI"]}; }}
 QCalendarWidget QAbstractItemView:disabled {{ color: {r["PASIF"]}; }}
-/* secim kutulari ve acilir listeler: gri tonlar */
-QComboBox, QDateEdit {{ background: {r["SEC"]}; border: 1px solid {r["SEC_KENAR"]}; border-radius: 12px;
-    padding: 0 32px 0 14px; font-weight: 600; }}
+/* secim kutulari ve acilir listeler: sicak kagit tonlari */
+QComboBox, QDateEdit {{ background: {r["SEC"]}; border: 1px solid {r["SEC_KENAR"]}; border-radius: 6px;
+    padding: 0 30px 0 12px; font-weight: 600; }}
 QComboBox:hover, QDateEdit:hover {{ background: {r["SEC_USTU"]}; border-color: {r["SOLUK"]}; }}
-QComboBox:focus, QDateEdit:focus, QComboBox:on {{ border: 1px solid {r["SEC_AKTIF"]}; }}
-QComboBox QAbstractItemView {{ background: {r["SEC"]}; border: 1px solid {r["SEC_KENAR"]}; border-radius: 12px; padding: 6px; }}
+QComboBox:focus, QDateEdit:focus, QComboBox:on {{ border: 1px solid {r["VURGU"]}; }}
+QComboBox QAbstractItemView {{ background: {r["YUZEY"]}; border: 1px solid {r["SEC_KENAR"]}; border-radius: 6px; padding: 4px; }}
 QComboBoxPrivateContainer {{ background: transparent; border: none; }}
-QComboBox QAbstractItemView::item {{ min-height: 36px; padding: 0 12px; border: none; border-radius: 8px;
+QComboBox QAbstractItemView::item {{ min-height: 34px; padding: 0 10px; border: none; border-radius: 4px;
     color: {r["YAZI"]}; }}
 QComboBox QAbstractItemView::item:hover, QComboBox QAbstractItemView::item:selected {{
-    background: {r["SEC_AKTIF"]}; color: #FFFFFF; }}
+    background: {r["VURGU"]}; color: {r["VURGU_YAZI"]}; }}
 QMenu {{ background: {r["YUZEY"]}; border: 1px solid {r["KENARLIK"]}; padding: 4px; }}
 QMenu::item {{ padding: 6px 18px; }}
 QMenu::item:selected {{ background: {r["SECILI"]}; }}
@@ -191,6 +195,7 @@ QMenu::item:selected {{ background: {r["SECILI"]}; }}
 
 # 24x24 izgarada cizgi simgeler: ("d", dikdortgen), ("e", elips), ("c", cizgi noktalari)
 _SIMGELER = [
+    [("d", 3, 3, 8, 8), ("d", 13, 3, 8, 8), ("d", 3, 13, 8, 8), ("d", 13, 13, 8, 8)],         # genel bakis
     [("d", 4, 7, 16, 13), ("c", 4, 7, 7, 3, 17, 3, 20, 7), ("c", 10, 11, 14, 11)],        # urunler
     [("c", 3, 4, 6, 4, 8, 15, 18, 15, 21, 7, 7, 7), ("e", 8, 18, 3, 3), ("e", 16, 18, 3, 3)],  # satis
     [("c", 12, 3, 12, 14), ("c", 7, 9, 12, 14, 17, 9), ("c", 4, 16, 4, 21, 20, 21, 20, 16)],   # alim
@@ -226,7 +231,7 @@ def _ciz(sekiller, renk_kodu):
 
 def menu_simgesi(sira):
     simge = QIcon(_ciz(_SIMGELER[sira], KENAR["menu"]))
-    simge.addPixmap(_ciz(_SIMGELER[sira], "#06231F"), QIcon.Mode.Selected)
+    simge.addPixmap(_ciz(_SIMGELER[sira], KENAR["secili_yazi"]), QIcon.Mode.Selected)
     return simge
 
 
@@ -262,7 +267,7 @@ def tema_degistir():
 
 
 def _ayarlar():
-    return QSettings("TelefonTamir", "Arayuz")
+    return QSettings("IsikIletisim", "Arayuz")
 
 
 def _boya(app, ad):
@@ -290,7 +295,7 @@ def _boya(app, ad):
 
 
 def telefon_logosu(boyut=64):
-    """Kucuk telefon simgesi; ayri resim dosyasi gerektirmez."""
+    """Isik Iletisim kurumsal amblemi: lacivert zemin uzerinde minimalist telefon ve isik isareti."""
     resim = QPixmap(boyut * 2, boyut * 2)  # yuksek cozunurluklu ekranlar icin
     resim.setDevicePixelRatio(2)
     resim.fill(Qt.GlobalColor.transparent)
@@ -298,13 +303,15 @@ def telefon_logosu(boyut=64):
     c.setRenderHint(QPainter.RenderHint.Antialiasing)
     c.scale(boyut / 32, boyut / 32)
     c.setPen(Qt.PenStyle.NoPen)
-    c.setBrush(QColor("#0B6E63"))
-    c.drawRoundedRect(QRectF(0, 0, 32, 32), 8, 8)
-    c.setPen(QPen(QColor("#FFFFFF"), 2))
+    c.setBrush(QColor("#1E4B7A"))
+    c.drawRoundedRect(QRectF(0, 0, 32, 32), 6, 6)
+    c.setPen(QPen(QColor("#FFFFFF"), 1.8))
     c.setBrush(Qt.BrushStyle.NoBrush)
-    c.drawRoundedRect(QRectF(10, 5, 12, 22), 3, 3)
-    c.drawLine(QPointF(14.5, 23), QPointF(17.5, 23))
-    c.drawLine(QPointF(14.5, 8.5), QPointF(17.5, 8.5))
+    c.drawRoundedRect(QRectF(10, 5.5, 12, 21), 2.5, 2.5)
+    c.drawLine(QPointF(14, 22.5), QPointF(18, 22.5))
+    c.setPen(Qt.PenStyle.NoPen)
+    c.setBrush(QColor("#8FC1F0"))
+    c.drawEllipse(QRectF(14.3, 10.5, 3.4, 3.4))
     c.end()
     return resim
 
@@ -338,7 +345,7 @@ def takvim_hazirla(kutu):
     takvim_boya(takvim)
 
 
-SEVIYE = Qt.ItemDataRole.UserRole + 1  # "olumlu" / "uyari" / "olumsuz"
+SEVIYE = Qt.ItemDataRole.UserRole + 1  # "olumlu" / "uyari" / "olumsuz" / "notr"
 
 
 def stok_seviyesi(stok, min_stok):
@@ -348,7 +355,7 @@ def stok_seviyesi(stok, min_stok):
 
 
 class Rozet(QStyledItemDelegate):
-    """Hucre yazisini seviyesine gore yumusak renkli etiket olarak cizer."""
+    """Hucre yazisini seviyesine gore sade muhasebe damgasi/etiketi olarak cizer."""
     def paint(self, c, secenek, indeks):
         s = QStyleOptionViewItem(secenek)
         self.initStyleOption(s, indeks)
@@ -357,17 +364,32 @@ class Rozet(QStyledItemDelegate):
         seviye = indeks.data(SEVIYE)
         if not seviye:
             return
+        zemin_anahtar = {"olumlu": "olumlu_zemin", "uyari": "uyari_zemin",
+                         "olumsuz": "olumsuz_zemin", "bilgi": "SECILI", "notr": "SEC"}
+        yazi_anahtar = {"olumlu": "olumlu", "uyari": "uyari",
+                        "olumsuz": "olumsuz", "bilgi": "VURGU", "notr": "SOLUK"}
         c.save()
         c.setRenderHint(QPainter.RenderHint.Antialiasing)
         font = s.font
+        font.setPointSize(9)
         font.setBold(True)
         c.setFont(font)
-        en = max(72, c.fontMetrics().horizontalAdvance(metin) + 24)
-        alan = QRectF(s.rect.x() + 8, s.rect.center().y() - 13, en, 26)
-        c.setPen(Qt.PenStyle.NoPen)
-        c.setPen(QColor(renk("YAZI" if seviye == "olumlu" else seviye)))
+        en = max(68, c.fontMetrics().horizontalAdvance(metin) + 20)
+        alan = QRectF(s.rect.x() + 8, s.rect.center().y() - 11, en, 22)
+        c.setBrush(QColor(renk(zemin_anahtar.get(seviye, "SEC"))))
+        c.setPen(QPen(QColor(renk(yazi_anahtar.get(seviye, "SOLUK"))), 0.8))
+        c.drawRoundedRect(alan, 4, 4)
+        c.setPen(QColor(renk(yazi_anahtar.get(seviye, "SOLUK"))))
         c.drawText(alan, Qt.AlignmentFlag.AlignCenter, metin)
         c.restore()
+
+
+class KodHizala(QStyledItemDelegate):
+    """SKU, IMEI, Fatura No gibi kod sutunlarinda sabit genislikli yazi kullanir."""
+    def initStyleOption(self, secenek, indeks):
+        super().initStyleOption(secenek, indeks)
+        secenek.font.setFamily("Consolas")
+        secenek.font.setPointSize(9)
 
 
 class SagaHizala(QStyledItemDelegate):
@@ -406,7 +428,9 @@ class BosTabloMesaji(QObject):
 
 SAYI_BASLIKLARI = {"Fiyat", "Kalan Borç", "Toplam", "Ödenen", "Kalan",
                    "Tutar", "Adet", "Birim Fiyat", "Ara Toplam", "Kâr / Zarar", "Kâr %",
-                   "Toplam Gelir", "Toplam Gider", "Toplam Kâr / Zarar", "Kâr / Zarar %"}
+                   "Toplam Gelir", "Toplam Gider", "Toplam Kâr / Zarar", "Kâr / Zarar %",
+                   "Kritik Eşik"}
+KOD_BASLIKLARI = {"Fatura No", "IMEI", "SKU"}
 
 
 def pencereyi_susle(pencere):
@@ -415,18 +439,21 @@ def pencereyi_susle(pencere):
         t.setAlternatingRowColors(True)
         t.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         t.verticalHeader().setVisible(False)
-        t.verticalHeader().setDefaultSectionSize(44)
+        t.verticalHeader().setDefaultSectionSize(40)
         t.setShowGrid(False)
         BosTabloMesaji(t)
         for sutun in range(t.columnCount()):
             baslik = t.horizontalHeaderItem(sutun)
             if not baslik:
                 continue
-            sayi = baslik.text() in SAYI_BASLIKLARI
+            metin = baslik.text()
+            sayi = metin in SAYI_BASLIKLARI
             yon = Qt.AlignmentFlag.AlignRight if sayi else Qt.AlignmentFlag.AlignLeft
             baslik.setTextAlignment(yon | Qt.AlignmentFlag.AlignVCenter)
             if sayi:
                 t.setItemDelegateForColumn(sutun, SagaHizala(t))
+            elif metin in KOD_BASLIKLARI:
+                t.setItemDelegateForColumn(sutun, KodHizala(t))
     for kutu in pencere.findChildren(QDateEdit):
         if kutu.calendarPopup():
             takvim_hazirla(kutu)

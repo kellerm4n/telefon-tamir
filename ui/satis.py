@@ -5,6 +5,7 @@ from PyQt6.QtWidgets import (
 from PyQt6.QtGui import QColor
 from core.satis import SatisServisi
 from core.musteri import MusteriServisi
+from core.finans import FinansServisi
 from ui.maliyet import maliyetleri_getir
 from ui.yardimcilar import (para_formatla, hata_goster, bilgi_goster, VadeKutusu,
                             kar_orani, yuzde_formatla, kar_metni, kar_rengi, kart)
@@ -54,7 +55,7 @@ class SatisEkrani(QWidget):
         self.urun_kutusu.currentIndexChanged.connect(self.urun_kari_yaz)
 
         self.odeme_kutusu = QComboBox()
-        self.odeme_kutusu.addItems(["Nakit", "Kredi Kartı", "Havale/EFT"])
+        self.odeme_kutusu.addItems(FinansServisi(db).odeme_yontemi_listele())
 
         self.odenen_kutusu = QDoubleSpinBox(maximum=100_000_000, suffix=" TL")
         self.vade_kutusu = VadeKutusu()
@@ -114,6 +115,8 @@ class SatisEkrani(QWidget):
         self.musteri_kutusu.clear()
         self.musteri_kutusu.addItem("Peşin (kayıtsız)", -1)
         for m in self.satis_servisi.musteri_servisi.listele():
+            if m["ad_soyad"] == "Peşin Müşteri":
+                continue
             self.musteri_kutusu.addItem(m["ad_soyad"], m["musteri_id"])
         self.musteri_kutusu.setCurrentIndex(max(self.musteri_kutusu.findData(secili_musteri),0))
         for i in range(self.urun_kutusu.count()):

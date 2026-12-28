@@ -4,6 +4,7 @@ from PyQt6.QtWidgets import (
 )
 from core.alim import AlimServisi
 from core.urun import UrunServisi
+from core.finans import FinansServisi
 from ui.tema import renk
 from ui.yardimcilar import (hata_goster, bilgi_goster, VadeKutusu, form_penceresi,
                             para_formatla,kar_orani,yuzde_formatla,kar_rengi,
@@ -40,7 +41,7 @@ class AlimEkrani(QWidget):
 
         self.odenen_kutusu = QDoubleSpinBox(maximum=100_000_000, suffix=" TL")
         self.odeme_kutusu = QComboBox()
-        self.odeme_kutusu.addItems(["Nakit", "Kredi Kartı", "Havale/EFT"])
+        self.odeme_kutusu.addItems(FinansServisi(db).odeme_yontemi_listele())
         self.vade_kutusu = VadeKutusu()
         tedarikci_butonu = QPushButton("Yeni Tedarikçi")
         tedarikci_butonu.clicked.connect(self.tedarikci_ekle_tiklandi)

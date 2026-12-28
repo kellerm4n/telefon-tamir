@@ -34,7 +34,9 @@ class AlimServisi:
             fatura_id=self.db.sorgula("INSERT INTO faturalar(fatura_no,fatura_tur_id,tedarikci_id,vade_tarihi) OUTPUT INSERTED.fatura_id VALUES(?,(SELECT fatura_tur_id FROM fatura_turleri WHERE kod = 'ALIS'),?,?)",(self.faturaservisi.fatura_no_uret('ALS'),tedarikci_id,vade_tarihi))[0]['fatura_id']
             fatura_satir_id=self.db.sorgula("INSERT INTO fatura_satirlari(fatura_id,urun_id,miktar,birim_fiyat) OUTPUT INSERTED.satir_id VALUES(?,?,?,?)",(fatura_id,urun_id,miktar,birim_fiyat))[0]['satir_id']
             self.db.calistir("INSERT INTO stok_hareketleri(urun_id,hareket_tur_id,miktar,aciklama,satir_id) VALUES(?,(SELECT hareket_tur_id FROM hareket_turleri WHERE kod='ALIS'),?,(select fatura_no from faturalar where fatura_id=?),?)",(urun_id,miktar,fatura_id,fatura_satir_id))
-            self.db.calistir("INSERT INTO urun_fiyatlari(urun_id,maliyet_fiyati,kar_yuzdesi) SELECT TOP 1 f.urun_id,?,f.kar_yuzdesi FROM urun_fiyatlari as f WHERE f.urun_id=? ORDER BY f.gecerlilik_baslangic DESC,f.fiyat_id DESC",(birim_fiyat,urun_id))
+            fiyat_eklendi = self.db.calistir("INSERT INTO urun_fiyatlari(urun_id,maliyet_fiyati,kar_yuzdesi) SELECT TOP 1 f.urun_id,?,f.kar_yuzdesi FROM urun_fiyatlari as f WHERE f.urun_id=? ORDER BY f.gecerlilik_baslangic DESC,f.fiyat_id DESC",(birim_fiyat,urun_id))
+            if fiyat_eklendi == 0:
+                self.db.calistir("INSERT INTO urun_fiyatlari(urun_id,maliyet_fiyati,kar_yuzdesi) VALUES(?,?,0)",(urun_id,birim_fiyat))
             if odenen >0:
                 self.db.calistir("INSERT INTO odemeler(fatura_id,odeme_yontem_id,tutar) VALUES(?,(SELECT odeme_yontem_id FROM odeme_yontemleri WHERE ad = ?),?)",(fatura_id,odeme_yontemi,odenen))
             self.db.onayla()

@@ -83,8 +83,16 @@ class TamirServisi:
 
     def parca_listele(self, tamir_id):
         return self.db.sorgula(
-            "SELECT p.urun_id, u.ad, p.miktar FROM tamir_parcalari AS p "
+            "SELECT p.urun_id, u.ad, p.miktar, p.birim_fiyat FROM tamir_parcalari AS p "
             "INNER JOIN urunler AS u ON u.urun_id = p.urun_id WHERE p.tamir_id = ?",
+            (tamir_id,))
+
+    def gecmis_listele(self, tamir_id):
+        return self.db.sorgula(
+            "SELECT d.ad AS durum, g.degisiklik_tarihi, g.aciklama "
+            "FROM tamir_durum_gecmisi AS g "
+            "INNER JOIN tamir_durumlari AS d ON d.tamir_durum_id = g.tamir_durum_id "
+            "WHERE g.tamir_id = ? ORDER BY g.degisiklik_tarihi ASC, g.gecmis_id ASC",
             (tamir_id,))
 
     def parca_cikar(self, tamir_id, urun_id):

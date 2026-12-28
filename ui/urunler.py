@@ -19,7 +19,7 @@ class UrunlerEkrani(QWidget):
         self.arama_kutusu.textChanged.connect(self.tabloyu_doldur)
 
         self.kategori_filtresi = QComboBox()
-        self.kategori_filtresi.addItems(["Tumu"] + self.servis.kategori_listele())
+        self.kategori_filtresi.addItems(["Tümü"] + self.servis.kategori_listele())
         self.kategori_filtresi.currentTextChanged.connect(self.tabloyu_doldur)
 
         self.durum_filtresi = QComboBox()
@@ -81,6 +81,8 @@ class UrunlerEkrani(QWidget):
     def tabloyu_doldur(self):
         arama = self.arama_kutusu.text()
         kategori = self.kategori_filtresi.currentText()
+        if kategori == "Tümü":
+            kategori = "Tumu"
         urunler = self.servis.listele(arama_metni=arama, kategori=kategori)
 
         durum = self.durum_filtresi.currentText()

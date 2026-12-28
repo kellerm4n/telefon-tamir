@@ -40,9 +40,9 @@ class UrunServisi:
             urun_durum_id=self._id_bul('urun_durumlari',urun_durumu)
             urun_id=self.db.sorgula("INSERT INTO urunler(sku,ad,kategori_id,marka_id,urun_durum_id,model_id,imei,min_stok,aktif) OUTPUT INSERTED.urun_id VALUES(?,?,?,?,?,?,?,?,?)",(sku,ad,kategori_id,marka_id,urun_durum_id,model_id,imei,min_stok,1))[0]['urun_id']
             self.db.calistir("INSERT INTO urun_fiyatlari(urun_id,maliyet_fiyati,kar_yuzdesi) values(?,?,?)",(urun_id,maliyet_fiyati,kar_yuzdesi))
-            for model_id in uyumlu_modeller:
+            for uyumlu_id in uyumlu_modeller:
                 self.db.calistir(
-                    "INSERT INTO urun_uyumluluk (urun_id, model_id) VALUES (?, ?)",(urun_id, model_id),)
+                    "INSERT INTO urun_uyumluluk (urun_id, model_id) VALUES (?, ?)",(urun_id, uyumlu_id),)
             self.db.onayla()
             return True
         except pyodbc.IntegrityError as p:
@@ -69,7 +69,7 @@ class UrunServisi:
                 return False
         except Exception as e :
             self.db.geri_al()
-            raise RuntimeError("pasif yapılamadi hata :",e)
+            raise RuntimeError(f"pasif yapılamadi hata : {e}")
 
     def stok_ayarla(self, urun_id, yeni_stok):
         try:
@@ -90,7 +90,6 @@ class UrunServisi:
         except Exception as e:
             self.db.geri_al()
             raise RuntimeError(f"stok ayarlanamadı: {e}")
-        raise NotImplementedError
 
     def _hareket_id(self, kod):
         return self.db.sorgula("select hareket_tur_id as id from hareket_turleri where kod=?",(kod,))[0]["id"]

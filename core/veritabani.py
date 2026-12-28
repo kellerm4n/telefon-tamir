@@ -1,8 +1,6 @@
-import os
 import pyodbc
-from dotenv import load_dotenv
+
 class Veritabani:
-    load_dotenv
     def __init__(self, baglanti_metni):
         self.baglanti_metni = baglanti_metni
         self.baglanti = None
